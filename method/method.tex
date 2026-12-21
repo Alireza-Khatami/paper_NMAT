@@ -55,13 +55,39 @@ The input is the fine MAT with its structures, supplied by MATStruct~\cite{wang2
 \subsection{Structure-Preserving Simplification}\label{sec:simplify}
 %--------------------------------------------------------------
 
-\plan{why the coarse mesh exists (one feature vector per coarse vertex) and why plain decimation is not enough. Then the background in one paragraph, the three obstacles of a medial mesh, and our three fixes. This is the place to credit successive self-parametrization~\cite{liu2021surface} and say what we changed.}
+\plan{why the coarse mesh exists, the notation, the collapse queue, the gate, the validity checks, the joint flattening and its three non-manifold fixes, and the record. This is the place to credit successive self-parametrization~\cite{liu2021surface} and to say what we changed. Equation~\eqref{eq:gate} is our rule; the rest is the standard machinery, stated once so that Sec.~\ref{sec:c2f} can use it.}
 
-\paragraph{Collapses with a record.}
-The network predicts one feature vector per coarse vertex, so the coarse mesh must be small, and it must keep sheets, seams and boundaries, and we need to know where every fine point went. We therefore simplify by edge collapses with a record of each collapse, following successive self-parametrization~\cite{liu2021surface}. For one collapse $(v_i,v_j)\to v$, the one-ring before and after the collapse is flattened with a single joint conformal (LSCM~\cite{levy2002least}) solve, so equal $(u,v)$ coordinates denote the same material point. A point can then be moved through the collapse exactly, and chaining the collapses gives a bijection between the coarse and the fine mesh.
+The network predicts one feature vector per coarse vertex, so the coarse mesh must be small. It must also keep sheets, seams and boundaries, and we must know where every fine point went. We therefore simplify by edge collapses and keep a record of each collapse, following successive self-parametrization~\cite{liu2021surface}.
 
-\paragraph{Acceptance checks.}
-A collapse is accepted only if it passes five checks (Fig.~\ref{fig:checks}): no flipped face normal, no flipped or overlapping triangle in the flattened patch, the link condition, and a minimum triangle quality.
+\paragraph{Notation.}
+The fine mesh is $\Mfine=(V,E,F)$ with spheres $(c_v,r_v)$ at the vertices. Each vertex $v$ carries a set of structure labels $\sigma(v)\subset\mathbb{N}$ read from MATStruct~\cite{wang2025matstruct}: the id of its sheet if it lies inside one, the ids of the sheets and of the seam or boundary curve if it lies on one, and the junction id if it is a junction. Each face $f$ carries its sheet id $s(f)$. The simplification is a sequence of meshes $\Mfine=\mathcal{M}^0,\mathcal{M}^1,\dots,\mathcal{M}^K=\Mcoarse$, where $\mathcal{M}^{k}$ is obtained from $\mathcal{M}^{k-1}$ by collapsing one edge $(v_i,v_j)$ into a vertex $\hat v$ at position $\hat p$. A collapse changes only a patch: $P^-$ is the set of faces that contain $v_i$ or $v_j$, and $P^+$ is the set of faces that replace them (the faces of $P^-$ that contain both endpoints disappear).
+
+\paragraph{Cost and placement.}
+Every vertex has a quadric $Q_v$, the sum over its faces of the face-plane quadric weighted by the face area, plus a quadric for each border edge, the plane through the edge perpendicular to its face, weighted by the squared edge length divided by $100$ (so that open borders do not shrink). For a face with unit normal $n_f$ and plane offset $d_f$,
+\begin{equation}
+  Q_v=\sum_{f\ni v} A_f\,\bar n_f\bar n_f^{\top}\;+\;\sum_{e\in\partial,\,e\ni v}\tfrac{\ell_e^{2}}{100}\,\bar n_e\bar n_e^{\top},\qquad \bar n_f=\begin{bmatrix}n_f\\ d_f\end{bmatrix}.
+\end{equation}
+The collapse of $(v_i,v_j)$ is placed at the minimiser of the summed quadric and costs its value,
+\begin{align}
+  \hat p&=\arg\min_{p}\ \tilde p^{\top}(Q_{v_i}+Q_{v_j})\tilde p,\qquad \tilde p=\begin{bmatrix}p\\1\end{bmatrix},\\
+  \kappa(v_i,v_j)&=\tilde{\hat p}^{\top}(Q_{v_i}+Q_{v_j})\tilde{\hat p},
+\end{align}
+with the midpoint of the edge as the fallback when the quadric is singular or the minimum is flat. The cost uses the positions of the medial surface only; the radii are not part of it. Edges are taken from a min-heap in order of $\kappa$, and the quadric of the surviving vertex becomes $Q_{v_i}+Q_{v_j}$.
+
+\paragraph{Structure gate.}
+An edge may be collapsed only if its endpoints carry the same structures,
+\begin{equation}
+  \sigma(v_i)=\sigma(v_j)\neq\emptyset,\label{eq:gate}
+\end{equation}
+and neither endpoint lies on a stale chain. So a merge stays inside one sheet, and a seam or boundary vertex can only merge with another vertex of the same curve. A junction, whose labels differ from those of its neighbours, is therefore not merged, and a vertex without labels is never collapsed. If the cheapest edge is blocked or rejected, the next one is tried; when no edge is left, the simplification stops short of the target.
+
+\paragraph{Validity checks.}
+A collapse is accepted only if it passes the five checks of Fig.~\ref{fig:checks}. For every face $f$ of $P^+$ with normal $n_f^{+}$ and the corresponding normal $n_f^{-}$ before the collapse,
+\begin{align}
+  n_f^{-}\cdot n_f^{+}&>0.2,\\
+  \mathrm{Q}(t)=\frac{4\sqrt3\,A_t}{\ell_{ab}^2+\ell_{bc}^2+\ell_{ca}^2}&>0.2 ,
+\end{align}
+that is, no face flips in $\mathbb{R}^3$ and no triangle becomes skinny (the second inequality is evaluated for the 3D triangles and for their flattened images). In the flattened domain every triangle must keep a positive signed area, and the angles around every interior vertex must add up to $2\pi$, which excludes overlaps. Finally the link condition must hold: $\operatorname{lk}(v_i)\cap\operatorname{lk}(v_j)=\operatorname{lk}(v_iv_j)$, so that the collapse does not pinch the mesh.
 
 \begin{figure}[t]
   \centering
@@ -71,14 +97,29 @@ A collapse is accepted only if it passes five checks (Fig.~\ref{fig:checks}): no
   \label{fig:checks}
 \end{figure}
 
+\paragraph{Joint flattening.}
+For each accepted collapse we flatten $P^-$ and $P^+$ into the same planar domain. Let $U^-$ and $U^+$ be the 2D positions of their vertices. The two patches share all vertices of their outer ring, so we solve for both layouts together with one shared set of boundary coordinates. Write the conformal energy of a flattening $U=(u,v)$ of a triangulated patch as the Dirichlet energy minus the signed area,
+\begin{equation}
+  E_C(U)=\sum_{t}A_t\,\bigl\|\nabla_t u-n_t\times\nabla_t v\bigr\|^2 \;=\; D(u)+D(v)-2\,\mathcal{A}(U),
+\end{equation}
+where $D$ is the cotangent Dirichlet energy and $\mathcal{A}$ the signed area of the layout. This is the energy of the least-squares conformal map (LSCM~\cite{levy2002least}). The joint solve is
+\begin{equation}
+  (U^-,U^+)=\arg\min\ E_C(U^-)+E_C(U^+),
+\end{equation}
+subject to $U^-_w=U^+_w$ for every ring vertex $w$ and to two pins, where $\hat v$ takes the place of $v_i$ in $P^+$. When both endpoints are interior, the pins are $v_i\mapsto(0,0)$ and $v_j\mapsto(1,0)$. It is one dense linear solve per collapse. Because both layouts fill the same planar region, the identity in the plane defines a piecewise-linear map between the two patches,
+\begin{equation}
+  \Phi_k:\ P^{+}_k\to P^{-}_k,\qquad \Phi_k(x)=\bigl(U^-_k\bigr)^{-1}\!\bigl(U^+_k(x)\bigr),
+\end{equation}
+which is a bijection as long as the layouts have no flips and no overlaps (the checks above).
+
 \paragraph{The medial mesh is not a manifold.}
-The original method assumes a closed manifold and finds the one-ring from edge-flap tables with two slots per edge. On a medial mesh a seam has three or more faces on one edge, and a boundary leaves half a disk (Fig.~\ref{fig:nonmanifold}). We make three changes.
+The original method assumes a closed manifold and reads the one-ring from edge-flap tables with two slots per edge. On a medial mesh a seam has $m\geq3$ faces on one edge, and a boundary leaves half a disk (Fig.~\ref{fig:nonmanifold}). Three changes handle this.
 
-\emph{Partition by sheet.} Faces carry a sheet id, and the one-ring comes from per-vertex face lists. Each sheet is a disk and is flattened on its own. Faces of other sheets that touch the removed vertex are still recorded, so the walk back to the fine mesh stays exact.
+\emph{Partition by sheet.} The patch is split by sheet, $P=\bigsqcup_s P_s$ with $P_s=\{f\in P:s(f)=s\}$, using per-vertex face lists instead of edge flaps. Each $P_s$ is a disk and is flattened on its own with the solve above; a sheet in which only one endpoint exists is skipped. The faces of such sheets that contain the removed vertex are still recorded, so that the walk back to the fine mesh stays exact.
 
-\emph{Double cover at boundaries and seams.} If both endpoints lie on a border, the one-ring is half a disk. We glue a reversed copy along the border so that both endpoints become interior, solve LSCM on the full disk and keep one half. At a seam, every sheet of the same collapse uses the same pin positions, so the sheets agree along the seam.
+\emph{Double cover.} If both endpoints lie on the border of $P_s$, the patch is half a disk and LSCM has no interior to work in. We glue a copy $\bar P_s$ with reversed winding along the border arc, so that $v_i$ and $v_j$ become interior vertices of $\tilde P_s=P_s\cup\bar P_s$, solve on $\tilde P_s$, and keep the half $P_s$. At a seam every sheet of the same collapse uses the same pins, fixed positions on the seam line with $\hat v$ at the position of $v_i$, so that the maps $\Phi_k$ of the different sheets agree along the seam.
 
-\emph{Collapse only inside the structure.} A vertex that is a junction never moves, a merge across sheets is blocked, and a seam or boundary vertex slides only along its own curve. The coarse mesh then keeps every sheet, seam, boundary and junction of the fine MAT.
+\emph{Collapse only inside the structure.} This is the gate of Eq.~\eqref{eq:gate}. The coarse mesh then keeps every sheet, seam, boundary and junction of $\Mfine$.
 
 \begin{figure*}[t]
   \centering
@@ -91,17 +132,37 @@ The original method assumes a closed manifold and finds the one-ring from edge-f
 \end{figure*}
 
 \paragraph{Output.}
-Simplification writes the coarse mesh and a bundle with both meshes, for every coarse vertex the fine triangle and barycentric coordinates it sits on, the sheet ids, and for every collapse the flattened patch before and after. Faceless MAT edges (\emph{stale chains}) are sampled separately.
+Simplification writes the coarse mesh $\Mcoarse$ and a bundle (\texttt{.c2f}) that contains both meshes, for every coarse vertex the fine triangle and barycentric coordinates it sits on, the sheet id of every fine face, and, for every collapse $k$ and every sheet, the local vertex set, the layouts $U^-_k$ and $U^+_k$ and the faces of $P_k^-$. Faceless MAT edges (stale chains) are locked and sampled separately.
 
-\plan{a short ablation pointer: what breaks without each of the three changes. The evidence belongs to Evaluation, only the pointer here.}
+\plan{a short ablation pointer: what breaks without each of the three changes (the share of collapses that are possible on the test shapes, and the number of vertices reached). The evidence belongs to Evaluation, only the pointer here.}
 
 %--------------------------------------------------------------
 \subsection{Coarse--Fine Correspondence}\label{sec:c2f}
 %--------------------------------------------------------------
 
-\plan{the walk, backward and forward, as an algorithm box or two short paragraphs. Say that it is exact (no optimisation) and that it is what makes supervision possible.}
+\plan{the walk, as one definition and two short algorithms or paragraphs. Say that it is exact (no optimisation) and that it is what makes supervision possible. If space is short, move the forward walk to the supplement.}
 
-Backward, we start at a point of $\Mcoarse$, undo the collapses one by one through their flattened patches, and land on a triangle of $\Mfine$ with barycentric coordinates. Forward, the same walk in the opposite order gives every fine sample its coarse face and barycentric coordinates (Fig.~\ref{fig:walk}). Because each step is an exact map between flattened patches, no point is approximated, and a coarse point is paired with a point of the fine MAT whose sphere is known.
+A point of a mesh is a pair $(f,b)$: a face $f$ and barycentric coordinates $b\in\Delta^2$. The record of collapse $k$ moves such a point between $\mathcal{M}^{k}$ and $\mathcal{M}^{k-1}$ through the flattened patch of the sheet $s(f)$. A point that lies in a face outside the patch of the collapse does not move.
+
+\paragraph{Backward walk (coarse to fine).}
+Take $(f,b)\in\Mcoarse$ and process the collapses recorded for $f$ from the last to the first. If $f\in P_k^{+}$, we set
+\begin{align}
+  x&=\sum_{m=1}^{3}b_m\,U^{+}_k[f_m]\in\mathbb{R}^2,\\
+  f'&=\text{the face } t\in P_k^{-}\text{ with } x\in U^{-}_k(t),\\
+  b'&=\text{barycentric coordinates of } x \text{ in } U^-_k(f'),
+\end{align}
+and continue with $(f',b')$. After the first collapse we land on a triangle of $\Mfine$, with the barycentric coordinates $b^{\mathrm{f}}$ stored in the \texttt{.c2f} bundle. The partner of the coarse point $p$ is therefore
+\begin{align}
+  \Psi(p)&=\sum_m b^{\mathrm f}_m\,x_{f_m},\\
+  \bigl(c(p),r(p)\bigr)^{\mathrm{in}}&=\sum_m b^{\mathrm f}_m\,(c,r)_{f_m},
+\end{align}
+that is, a point of the fine MAT and the sphere of the original MAT interpolated there; $\Psi=\Phi_1\circ\cdots\circ\Phi_K$ is a bijection between $\Mcoarse$ and $\Mfine$ because each $\Phi_k$ is.
+
+\paragraph{Forward walk (fine to coarse).}
+The same steps in the opposite order, from the first collapse to the last, with the roles of $U^-$ and $U^+$ exchanged. It gives every fine sample its coarse face and barycentric coordinates, and we store the pairs (fine point, coarse face, barycentric coordinates) as the sample pool.
+
+\paragraph{Precision.}
+A query that falls slightly outside every triangle of $U^-_k$ because of rounding is clamped to the nearest triangle, and the number of clamped steps is logged.
 
 \begin{figure}[t]
   \centering
