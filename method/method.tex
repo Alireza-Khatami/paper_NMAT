@@ -76,16 +76,15 @@ The original method assumes a closed manifold and finds the one-ring from edge-f
 
 \emph{Partition by sheet.} Faces carry a sheet id, and the one-ring comes from per-vertex face lists. Each sheet is a disk and is flattened on its own. Faces of other sheets that touch the removed vertex are still recorded, so the walk back to the fine mesh stays exact.
 
-\emph{Double cover at boundaries and seams.} If both endpoints lie on a border, the one-ring is half a disk. We glue a reversed copy along the border so that both endpoints become interior, solve LSCM on the full disk and keep one half. At a seam, every sheet of the same collapse uses the same pin positions, so the sheets agree along the seam.
+\emph{Double cover at borders and seams.} If an endpoint lies on a border or a seam the one-ring is half a disk. We close it with a reversed copy and flatten the cover instead; Sec.~\ref{sec:dc} gives the construction.
 
 \emph{Collapse only inside the structure.} A vertex that is a junction never moves, a merge across sheets is blocked, and a seam or boundary vertex slides only along its own curve. The coarse mesh then keeps every sheet, seam, boundary and junction of the fine MAT.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.32\textwidth]{figs/s_nonmanifold.png}\hfill
-  \includegraphics[width=0.32\textwidth]{figs/s_sheet_partition.png}\hfill
-  \includegraphics[width=0.32\textwidth]{figs/s_double_cover.png}
-  \caption{Left to right: a medial mesh is not a manifold; the one-ring is partitioned by sheet; a border is closed by a double cover.}
+  \includegraphics[width=0.48\textwidth]{figs/s_nonmanifold.png}\hfill
+  \includegraphics[width=0.48\textwidth]{figs/s_sheet_partition.png}
+  \caption{Left: a medial mesh is not a manifold. Right: the one-ring is partitioned by sheet.}
   \Description{Three diagrams of the non-manifold fixes.}
   \label{fig:nonmanifold}
 \end{figure*}
@@ -94,6 +93,62 @@ The original method assumes a closed manifold and finds the one-ring from edge-f
 Simplification writes the coarse mesh and a bundle with both meshes, for every coarse vertex the fine triangle and barycentric coordinates it sits on, the sheet ids, and for every collapse the flattened patch before and after. Faceless MAT edges (\emph{stale chains}) are sampled separately.
 
 \plan{a short ablation pointer: what breaks without each of the three changes. The evidence belongs to Evaluation, only the pointer here.}
+
+%--------------------------------------------------------------
+\subsection{Flattening at Borders and Seams: the Double Cover}\label{sec:dc}
+%--------------------------------------------------------------
+
+\plan{the one construction of this paper that the original method cannot do: LSCM needs a disk, and at a sheet border or seam the patch is half a disk. State the setting with notation, build the cover, say why two of its choices are needed (duplicate the middle of the free arc, fix the frame by the arc ends), and give the seam pins. Fig.~\ref{fig:dc} is the figure of this subsection; the slide-13 image is its source.}
+
+\paragraph{Flattening in brief.}
+Flattening a patch means minimising the conformal energy of the least-squares conformal map~\cite{levy2002least},
+\begin{equation}
+  E_C(U)=D(u)+D(v)-2\,\mathcal{A}(U),\qquad U=(u,v),
+\end{equation}
+where $D$ is the cotangent Dirichlet energy of the coordinate functions and $\mathcal{A}$ is the signed area of the layout. For a collapse we flatten the patch before ($P^-$) and after ($P^+$) the collapse jointly, $(U^-,U^+)=\arg\min E_C(U^-)+E_C(U^+)$, with the coordinates of the ring vertices shared, so that both layouts fill the same planar region. The identity in the plane then maps each face of $P^+$ onto $P^-$; this is the map of successive self-parametrization~\cite{liu2021surface} that Sec.~\ref{sec:c2f} walks through. The solve is one dense linear system, with two pins that fix translation, rotation and scale.
+
+\paragraph{Setting.}
+Consider a collapse $(v_i,v_j)\to\hat v$ and one sheet $s$ in which both endpoints exist. Let $P^-$ and $P^+$ be the faces around $v_i$ and $v_j$ before the collapse and the faces that replace them after it, restricted to the faces of sheet $s$, and let $\partial P^-$ be the boundary loop of $P^-$. If $v_i$ and $v_j$ are both interior vertices of the sheet, $P^\pm$ are disks and the flattening above applies directly, with $v_i$ pinned at $(0,0)$ and $v_j$ at $(1,0)$. Otherwise an endpoint lies on the border of the sheet or on a seam, the one-ring is open, and $P^\pm$ are half disks in which that endpoint is a boundary vertex; LSCM has no interior to work in, and the solve would place the border vertices freely.
+
+We name the part of $\partial P^-$ that does not touch the border the \emph{free arc}. It is the maximal arc $\Gamma=(B_1,\dots,B_n)$ whose vertices lie inside the sheet, with $B_1$ next to $v_j$ and $B_n$ next to $v_i$ along the loop (Fig.~\ref{fig:dc}). The cover needs $n\ge3$; if the free arc is shorter, the collapse is rejected. Two cases arise: both endpoints lie on the border (the collapsing edge is a border edge or a seam edge of the sheet), or only one does, and the free arc is the part of the ring away from the gap that its open fan leaves.
+
+\paragraph{The cover.}
+We glue to $P^-$ a copy $\bar P^-$ with reversed orientation, and likewise to $P^+$. The vertices of the glued set
+\begin{equation}
+  \mathcal{G}=\{v_i,\;v_j,\;\hat v,\;B_1,\;B_n\}
+\end{equation}
+exist once in the cover; the remaining ring vertices, the middle of the free arc $\mathcal{R}=\{B_2,\dots,B_{n-1}\}$ (and any further ring vertex that is not in $\mathcal{G}$), exist twice, $b$ and $\bar b$, at the same 3D position. Writing $\pi(w)=\bar w$ for $w\in\mathcal{R}$ and $\pi(w)=w$ otherwise, the faces of the cover are
+\begin{equation}
+  \tilde F \;=\; F\;\sqcup\;\bigl\{(\pi(a),\,\pi(c),\,\pi(b))\ :\ (a,b,c)\in F\bigr\},
+\end{equation}
+where the second set carries the reversed winding. The edges $v_iv_j$, $v_jB_1$ and $v_iB_n$ now have a face on each side, so $v_i$ and $v_j$ are interior vertices, and the boundary of the cover is the closed loop $(B_1,B_2,\dots,B_n,\bar B_{n-1},\dots,\bar B_2)$. The cover $\tilde P^\pm$ is a topological disk, and the joint solve runs on it unchanged: with $\tilde U^\pm$ the layouts of $\tilde P^\pm$,
+\begin{align}
+  (\tilde U^-,\tilde U^+)&=\arg\min\ E_C(\tilde U^-)+E_C(\tilde U^+),\\
+  \tilde U(B_1)&=(-1,0),\qquad \tilde U(B_n)=(+1,0),
+\end{align}
+where the ring vertices are shared between $\tilde U^-$ and $\tilde U^+$, and $\hat v$ takes the place of $v_i$ in $\tilde P^+$. We keep the top half, $U^\pm=\tilde U^\pm|_{P^\pm}$, and read the position of $\hat v$ from its own slot. The usual checks on the top half (no flipped or overlapping face) decide whether the collapse is accepted. When only one endpoint is on the border, a layout whose top half comes out mirrored (most faces with negative area) is repaired by exchanging the two pins and solving again.
+
+\paragraph{Why the middle of the free arc is duplicated.}
+Reversing the winding of the copy reverses the sign of its area term, $\mathcal{A}(\tilde U)=\mathcal{A}(U_{\mathrm{top}})+\mathcal{A}(U_{\mathrm{bot}})$. If the copy shared every vertex with the top, its layout would equal the top one with opposite orientation, the two area terms would cancel, and $E_C=D(u)+D(v)$ would no longer be conformal but harmonic, and the layouts fold. Giving the middle vertices separate unknowns lets the two halves open on opposite sides of the line through $B_1$ and $B_n$: the top copy bows up and the bottom copy bows down, into a diamond with the collapsing edge at its centre (Fig.~\ref{fig:dc}). The frame is fixed by $B_1$ and $B_n$, not by $v_i$ and $v_j$, which then find their positions by the solve; the pins order them as $B_1<v_j<v_i<B_n$ on the line.
+
+\paragraph{Seams.}
+At a seam, the collapse is flattened separately in each of the $m\ge2$ sheets that contain it, and the free arc of each sheet starts and ends on the same two seam vertices $B_1$ and $B_n$. To make the sheets agree on the seam, the vertices $v_j$, $v_i$ and $\hat v$ are pinned on the line, in addition to $B_1$ and $B_n$, to targets that depend only on the seam geometry and are therefore the same for every sheet. With $L_1=\|x_{v_j}-x_{B_1}\|$, $L_2=\|x_{v_i}-x_{v_j}\|$, $L_3=\|x_{B_n}-x_{v_i}\|$ and $M_1=\|x_{\hat v}-x_{B_1}\|$, $M_2=\|x_{B_n}-x_{\hat v}\|$,
+\begin{align}
+  \tilde U(v_j)&=\bigl(-1+2L_1/T,\;0\bigr),\\
+  \tilde U(v_i)&=\bigl(-1+2(L_1+L_2)/T,\;0\bigr),\\
+  \tilde U(\hat v)&=\bigl(-1+2M_1/U,\;0\bigr),
+\end{align}
+with $T=L_1+L_2+L_3$ and $U=M_1+M_2$; that is, each vertex is placed at its fraction of the seam length. A point at a fraction $\varphi$ of the seam before the collapse then maps to the fraction $\varphi$ after it, in every sheet, so the maps of the adjacent sheets coincide on the seam, and samples keep an even spacing along it. Without these pins the three vertices are free variables of each sheet's solve and end up at different places in different sheets. A fixed placement, independent of the 3D spacing ($v_j\mapsto-\tfrac12$, $v_i,\hat v\mapsto+\tfrac12$), is available as an option.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/s_double_cover.png}
+  \caption{Double cover at a border. A reversed copy is glued along the border so that $v_i$ and $v_j$ become interior; $B_1$ and $B_n$ are pinned at $(\mp1,0)$ and the middle of the free arc opens into a diamond.}
+  \Description{A half-disk patch, its reversed copy and the resulting diamond layout.}
+  \label{fig:dc}
+\end{figure}
+
+\plan{one sentence on how often the cover is used (the share of collapses that are border or seam collapses on the test shapes) and on the failure rate with and without the seam pins. The numbers belong to Evaluation.}
 
 %--------------------------------------------------------------
 \subsection{Coarse--Fine Correspondence}\label{sec:c2f}
