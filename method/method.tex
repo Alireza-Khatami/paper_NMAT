@@ -98,7 +98,7 @@ Simplification writes the coarse mesh and a bundle with both meshes, for every c
 \subsection{Flattening at Borders and Seams: the Double Cover}\label{sec:dc}
 %--------------------------------------------------------------
 
-\plan{the one construction of this paper that the original method cannot do: LSCM needs a disk, and at a sheet border or seam the patch is half a disk. State the setting with notation, build the cover, say why two of its choices are needed (duplicate the middle of the free arc, fix the frame by the arc ends), and give the seam pins. Fig.~\ref{fig:dc} is the figure of this subsection; the slide-13 image is its source.}
+\plan{the one construction of this paper that the original method cannot do: LSCM needs a disk, and at a sheet border or seam the patch is half a disk. State the setting with notation, build the cover, and give the seam pins. Fig.~\ref{fig:dc} is the figure of this subsection; the slide-13 image is its source.}
 
 \paragraph{Flattening in brief.}
 Flattening a patch means minimising the conformal energy of the least-squares conformal map~\cite{levy2002least},
@@ -117,19 +117,16 @@ We glue to $P^-$ a copy $\bar P^-$ with reversed orientation, and likewise to $P
 \begin{equation}
   \mathcal{G}=\{v_i,\;v_j,\;\hat v,\;B_1,\;B_n\}
 \end{equation}
-exist once in the cover; the remaining ring vertices, the middle of the free arc $\mathcal{R}=\{B_2,\dots,B_{n-1}\}$ (and any further ring vertex that is not in $\mathcal{G}$), exist twice, $b$ and $\bar b$, at the same 3D position. Writing $\pi(w)=\bar w$ for $w\in\mathcal{R}$ and $\pi(w)=w$ otherwise, the faces of the cover are
+exist once in the cover; the remaining ring vertices $\mathcal{R}=\{B_2,\dots,B_{n-1}\}$ exist twice, $b$ and $\bar b$, at the same 3D position. Writing $\pi(w)=\bar w$ for $w\in\mathcal{R}$ and $\pi(w)=w$ otherwise, the faces of the cover are
 \begin{equation}
   \tilde F \;=\; F\;\sqcup\;\bigl\{(\pi(a),\,\pi(c),\,\pi(b))\ :\ (a,b,c)\in F\bigr\},
 \end{equation}
-where the second set carries the reversed winding. The edges $v_iv_j$, $v_jB_1$ and $v_iB_n$ now have a face on each side, so $v_i$ and $v_j$ are interior vertices, and the boundary of the cover is the closed loop $(B_1,B_2,\dots,B_n,\bar B_{n-1},\dots,\bar B_2)$. The cover $\tilde P^\pm$ is a topological disk, and the joint solve runs on it unchanged: with $\tilde U^\pm$ the layouts of $\tilde P^\pm$,
+where the second set carries the reversed winding. Now $v_i$ and $v_j$ are interior vertices, the boundary of the cover is the closed loop $(B_1,\dots,B_n,\bar B_{n-1},\dots,\bar B_2)$, and the joint solve runs on the resulting disk unchanged:
 \begin{align}
   (\tilde U^-,\tilde U^+)&=\arg\min\ E_C(\tilde U^-)+E_C(\tilde U^+),\\
   \tilde U(B_1)&=(-1,0),\qquad \tilde U(B_n)=(+1,0),
 \end{align}
-where the ring vertices are shared between $\tilde U^-$ and $\tilde U^+$, and $\hat v$ takes the place of $v_i$ in $\tilde P^+$. We keep the top half, $U^\pm=\tilde U^\pm|_{P^\pm}$, and read the position of $\hat v$ from its own slot. The usual checks on the top half (no flipped or overlapping face) decide whether the collapse is accepted. When only one endpoint is on the border, a layout whose top half comes out mirrored (most faces with negative area) is repaired by exchanging the two pins and solving again.
-
-\paragraph{Why the middle of the free arc is duplicated.}
-Reversing the winding of the copy reverses the sign of its area term, $\mathcal{A}(\tilde U)=\mathcal{A}(U_{\mathrm{top}})+\mathcal{A}(U_{\mathrm{bot}})$. If the copy shared every vertex with the top, its layout would equal the top one with opposite orientation, the two area terms would cancel, and $E_C=D(u)+D(v)$ would no longer be conformal but harmonic, and the layouts fold. Giving the middle vertices separate unknowns lets the two halves open on opposite sides of the line through $B_1$ and $B_n$: the top copy bows up and the bottom copy bows down, into a diamond with the collapsing edge at its centre (Fig.~\ref{fig:dc}). The frame is fixed by $B_1$ and $B_n$, not by $v_i$ and $v_j$, which then find their positions by the solve; the pins order them as $B_1<v_j<v_i<B_n$ on the line.
+where the ring vertices are shared between $\tilde U^-$ and $\tilde U^+$ and $\hat v$ takes the place of $v_i$ in $\tilde P^+$. We keep the top half, $U^\pm=\tilde U^\pm|_{P^\pm}$, and apply the usual checks to it.
 
 \paragraph{Seams.}
 At a seam, the collapse is flattened separately in each of the $m\ge2$ sheets that contain it, and the free arc of each sheet starts and ends on the same two seam vertices $B_1$ and $B_n$. To make the sheets agree on the seam, the vertices $v_j$, $v_i$ and $\hat v$ are pinned on the line, in addition to $B_1$ and $B_n$, to targets that depend only on the seam geometry and are therefore the same for every sheet. With $L_1=\|x_{v_j}-x_{B_1}\|$, $L_2=\|x_{v_i}-x_{v_j}\|$, $L_3=\|x_{B_n}-x_{v_i}\|$ and $M_1=\|x_{\hat v}-x_{B_1}\|$, $M_2=\|x_{B_n}-x_{\hat v}\|$,
