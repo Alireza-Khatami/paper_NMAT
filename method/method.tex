@@ -14,6 +14,16 @@
 
 The input is a triangle mesh $S$ of a solid, of any shape, and its structured MAT $\Mfine=(V_f,E_f,F_f,r)$ computed by MATStruct~\cite{wang2025matstruct}: a medial mesh whose vertices carry a sphere $(c_v,r_v)$ and whose faces and edges are grouped into sheets, seams, boundaries and junctions. The fine mesh $\Mfine$ has thousands of spheres; it is spiky, and it is not a manifold, since three or more sheets meet along a seam and sheets end in open borders.
 
+The structures (Fig.~\ref{fig:matstruct}) are the faces of one \emph{sheet}, the \emph{seam} edges where sheets meet, the \emph{boundary} edges at a sheet border, and the \emph{junction} spheres where feature lines meet.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/r_mat_struct.png}
+  \caption{The fine MAT coloured by structure: sheets (faces of one medial surface), seams (edges where sheets meet), boundaries (edges at a sheet border) and junctions (spheres where feature lines meet).}
+  \Description{A medial mesh coloured by structure.}
+  \label{fig:matstruct}
+\end{figure}
+
 We want a compact medial mesh $\Mcoarse$ that is as compact as possible and keeps every sheet, seam, boundary and junction of $\Mfine$, and a function that gives a sphere for every point of $\Mcoarse$,
 \begin{equation}
   f_\theta:\ p\in\Mcoarse \;\longmapsto\; \bigl(c(p),\,r(p)\bigr),
@@ -34,28 +44,12 @@ such that the union of the predicted spheres rebuilds $S$ accurately. The mesh $
   \label{fig:overview}
 \end{figure*}
 
-The pipeline runs six stages, each answering a problem left by the one before. (1)~MATStruct~\cite{wang2025matstruct} supplies the fine MAT and its structures (Sec.~\ref{sec:matstruct}). (2)~Structure-preserving simplification collapses edges inside the structure and records every collapse (Sec.~\ref{sec:simplify}). (3)~Walking back through the records gives every coarse point a partner on the fine MAT (Sec.~\ref{sec:c2f}). (4)~Relaxation spreads the carried samples evenly (Sec.~\ref{sec:relax}). (5)~Expansion finds where each sample's sphere touches the surface (Sec.~\ref{sec:expand}), and (6)~a two-stage update turns the contacts into tangent spheres (Sec.~\ref{sec:twostage}). The samples with their tangent spheres train the network (Sec.~\ref{sec:network}).
+The input is the fine MAT with its structures, supplied by MATStruct~\cite{wang2025matstruct}. The pipeline then runs five stages, each answering a problem left by the one before. (1)~Structure-preserving simplification collapses edges inside the structure and records every collapse (Sec.~\ref{sec:simplify}). (2)~Walking back through the records gives every coarse point a partner on the fine MAT (Sec.~\ref{sec:c2f}). (3)~Relaxation spreads the carried samples evenly (Sec.~\ref{sec:relax}). (4)~Expansion finds where each sample's sphere touches the surface (Sec.~\ref{sec:expand}), and (5)~a two-stage update turns the contacts into tangent spheres (Sec.~\ref{sec:twostage}). The samples with their tangent spheres train the network (Sec.~\ref{sec:network}).
 
 
 %==============================================================
 \section{Method}
 %==============================================================
-
-%--------------------------------------------------------------
-\subsection{Structure from MATStruct}\label{sec:matstruct}
-%--------------------------------------------------------------
-
-\plan{only what we take from MATStruct and why. No algorithm of MATStruct itself, that is the cited paper. Say which of its outputs every later stage reads.}
-
-We run MATStruct~\cite{wang2025matstruct} with feature angles of $40^\circ$ for convex and $60^\circ$ for concave creases, and use the same angles for the feature edges of the surface. From its output we read four kinds of structures (Fig.~\ref{fig:matstruct}): the faces of one \emph{sheet}, the \emph{seam} edges where sheets meet, the \emph{boundary} edges at a sheet border, and the \emph{junction} spheres where feature lines meet. The structures of MATStruct~\cite{wang2025matstruct} decide the collapse gate (Sec.~\ref{sec:simplify}), the relaxation roles (Sec.~\ref{sec:relax}) and the expansion row kinds (Sec.~\ref{sec:expand}).
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figs/r_mat_struct.png}
-  \caption{The fine MAT coloured by structure: sheets, seams, boundaries and junctions.}
-  \Description{A medial mesh coloured by structure.}
-  \label{fig:matstruct}
-\end{figure}
 
 %--------------------------------------------------------------
 \subsection{Structure-Preserving Simplification}\label{sec:simplify}
@@ -240,4 +234,4 @@ optionally with a term on the largest error of the batch and with extra weights 
 \subsection{Implementation Details}
 %--------------------------------------------------------------
 
-\plan{the number of rows per dataset, optimiser and schedule, the learning-rate and target scales, the feature angles, the hardware, and the run times of each stage. A table, not prose.}
+\plan{the number of rows per dataset, optimiser and schedule, the learning-rate and target scales, the feature angles of MATStruct~\cite{wang2025matstruct} ($40^\circ$ convex, $60^\circ$ concave, also used for the feature edges of the surface), the hardware, and the run times of each stage. A table, not prose.}
