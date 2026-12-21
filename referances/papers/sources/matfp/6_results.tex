@@ -1,0 +1,293 @@
+\section{Experiments}
+\label{sec:exp}
+
+We implement our algorithm in C++, using CGAL for triangulation calculation, and Eigen for linear algebra routines. The exact calculation of restricted power diagrams extends the Voronoi package in Geogram\footnote{Geogram: http://alice.loria.fr/software/geogram/doc/html/index.html}. We run our experiments on a computer with a 3.60GHz Intel(R) Core(TM) i7-9700K CPU and 32 GB memory. All models used in this paper are from the ABC dataset \cite{Koch_2019_CVPR} and their sizes are normalized to the [0, 10] range.
+
+% \textit{Evaluation Metrics.} 
+\paragraph{Evaluation Metrics.} We use the two-sided Hausdorff distance error, denoted as $\epsilon$, to assess the surface reconstruction accuracy using the generated medial meshes. $\epsilon^{1}$ is the one-sided Hausdorff distance from the original surface to the surface reconstructed from MAT, and $\epsilon^{2}$ is the distance in reverse side. 
+% We also measures the accuracy of the generated medial mesh by comparing with manually created ground-truth medial mesh (Fig.~\ref{fig:comp_gt}). 
+We also directly evaluate the difference between the approximated medial mesh and the ground-truth medial axis for some input surfaces. The $\epsilon_{ma}^{1}$ is the one-sided Hausdorff distance from the ground-truth medial axis to the approximated medial mesh, and $\epsilon_{ma}^{2}$ is the distance in reverse side. Note that we manually generate the ground-truth medial axis for some simple shapes, such as those in Fig.~\ref{fig:intro_dode}, Fig.~\ref{fig:comp_medialCAD}, and Fig.~\ref{fig:comp_gt}.
+For sampling-based methods, we also show $\#v$ as the number of surface samples used. We show $\#s$ as the number of medial spheres for the medial meshes generated from each method. All Hausdorff distances are evaluated as percentages of the distances over the diagonal lengths of the models' bounding boxes.
+
+We show a set of qualitative results on various 3D CAD models in Fig.~\ref{fig:more_rec} with their running time statistics summarized in Table~\ref{tab:time}. More detailed views of those computed medial mesh and their extracted medial features are shown in the supplementary video. The shape reconstruction errors of those models listed in Fig.~\ref{fig:more_rec}, measured by the Hausdorff distance error, are given in Table~\ref{tab:more_rec_error}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/cad_medial/comp_cadmedial.pdf}
+    \vspace{-30pt}
+    \caption{Comparison with CAD\_MEDIAL \cite{dey2003approximate} on a CAD model with ground truth medial axis.}
+    \label{fig:comp_medialCAD}
+\end{figure}
+
+
+\begin{table}[t!]
+\small
+\caption{Statistics of our running time in seconds. $\#v^{\ast}$ is the number of vertices of original model, $\#v$ is the number of surface samples used to generate initial Voronoi balls, $\#f$ is the number of triangle faces in the input mesh, $\#s$ is the number of generated medial spheres, and $\#t$ is the number of active tetrahedrons before thinning process in Sec.~\ref{sec:refine}. Note that the running time of calculating surface RPD relates to $\#v$, $\#f$, and $\#s$ using the clipping algorithm \cite{yan2009isotropic}. And the running time of thinning process in S4 relates to $\#t$. S1 is the running time of calculating initial medial sphere centers (Sec.~\ref{sec:initial}). S2 is the running time of updating medial spheres (Sec.~\ref{sec:update}). S3 is the running time of calculating initial medial mesh (Sec.~\ref{sec:init_mm}). S4 the running times for refining medial mesh (Sec.~\ref{sec:refine}). The model's ID\# corresponds to those shown in Fig.~\ref{fig:teaser} and Fig.~\ref{fig:more_rec}.}
+\vspace{-10 pt}
+\begin{center}
+\scalebox{0.9}{
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+\whline{0.75pt}
+Model & $\#v^{\ast}$ & $\#v$ & $\#f$ & $\#s$ & $\#t$ & S1 & S2 & S3 & S4 & Total \\
+\whline{0.75pt}
+020 & 21k & 5k & 41k & 11k & 4k  & 2.8 & 1.4 & 4.9  & 6.8   & 15.9 \\
+068 & 7k  & 2k & 14k & 5k  & 773 & 0.8 & 0.3 & 1.2  & 4.6   & 8.9 \\
+077 & 19k & 5k & 38k & 11k & 17k & 2.5 & 2.1 & 4.7  & 50.3  & 59.6 \\
+125 & 5k  & 5k & 10k & 6k  & 4k  & 0.7 & 0.5 & 1.1  & 7.6   & 9.9 \\
+128 & 25k & 5k & 51k & 31  & 28k & 3.8 & 9.8 & 12.6 & 84.5  & 110.7 \\
+129 & 21k & 4k & 42k & 18k & 11k & 2.8 & 2.6 & 6.4  & 16.5  & 23.1 \\
+152 & 41k & 9k & 82k & 39k & 37k & 6.3 & 4.8 & 27.1 & 118.6 & 156.8 \\
+168 & 22k & 4k & 44k & 11k & 9k  & 2.8 & 1.0 & 5.5  & 14.5  & 23.8 \\
+287 & 22k & 5k & 45k & 12k & 12k & 2.9 & 1.7 & 6.5  & 23.2  & 34.3 \\
+329 & 5k  & 2k & 9k  & 6k  & 507 & 0.7 & 0.3 & 1.5  & 4.2   & 6.7 \\
+801 & 17k & 4k & 34k & 9k  & 4k  & 2.0 & 0.9 & 4.3  & 6.3   & 13.5 \\
+802 & 11k & 3k & 21k & 6k  & 5k  & 1.3 & 0.7 & 2.5  & 6.7   & 11.2 \\
+\whline{0.75pt}
+\end{tabular}}
+\end{center}
+\label{tab:time}
+\vspace{-5 pt}
+\end{table}
+
+\begin{figure*}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/results/more_rec/fig_rec.jpeg}
+    \vspace{-5pt}
+    \caption{From left to right are the input surface meshes, the surfaces reconstructed from our medial meshes, the generated medial meshes, and the extracted medial features. For the medial features, the black curves are the external features and the red curves are the internal features. For reconstructed surfaces, their reconstruction errors are given in Table~\ref{tab:more_rec_error}.}
+    \label{fig:more_rec}
+\end{figure*}
+
+
+\begin{table}[h]
+\small
+\caption{Quantitative comparison on shape reconstruction error among PC \cite{amenta2001power}, SAT \cite{miklos2010discrete}, VC \cite{yan2018voxel} and ours. $\#s$ is the number of generated medial spheres, $\epsilon$ is the two-sided Hausdorff distance between original surface and reconstruction (maximum of $\epsilon^1$ and $\epsilon^2$ described in Sec.~\ref{sec:exp}), and $E$ is the Euler characteristic. We also show ground truth Euler characteristic as ``GT $E$''. For CAD models, our method always gives the best reconstruction results with correct Euler characteristics, and with smaller amount of medial spheres generated.}
+\vspace{-10 pt}
+\begin{center}
+\scalebox{0.75}{
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+Model & \multicolumn{3}{c|}{PC} & \multicolumn{3}{c|}{SAT} & \multicolumn{3}{c|}{VC} & \multicolumn{3}{c|}{Ours} \\
+(GT $E$) & $\#s$ & $\epsilon$ & $E$ & $\#s$ & $\epsilon$ & $E$ & $\#s$ & $\epsilon$ & $E$ & $\#s$ & $\epsilon$ & $E$ \\
+\hline
+020	(-1)  &   35k &   0.733 & 78k & 137k  &   0.715 & 97  & 34k   & 1.319 &	\textbf{-1}  & 11k   & \textbf{0.400} & \textbf{-1} \\ \hline
+068	(-3)  &   11k &   0.577 & 20k & 85k   &   0.572 & 44  & 77k   & 0.722 &	\textbf{-3}  & 5k    & \textbf{0.550} & \textbf{-3} \\ \hline
+077	( 1)  &   32k &   2.508 & 86k & 235k  &   1.492 & 140 & 72k   & 2.822 &	\textbf{ 1}  & 11k   & \textbf{1.381} & \textbf{ 1} \\ \hline
+125	(-2)  &   7k  &   0.708 & 8k  & 51k   &   0.406 & 31  & 10k   & 0.501 &	\textbf{-2}  & 6k    & \textbf{0.198} & \textbf{-2} \\ \hline
+128	(-2)  &   33k &   0.709 & 61k & 294k  &   0.721 & 355 & 126k  & 0.845 &	\textbf{-2}  & 31k   & \textbf{0.695} & \textbf{-2} \\ \hline
+129	(-3)  &   31k &   0.866 & 58k & 231k  &   0.676 & 192 & 56k   & 1.033 &	\textbf{-3}  & 18k   & \textbf{0.640} & \textbf{-3} \\ \hline
+152	(-7)  &   53k &   1.490 & 96k & 455k  &   1.476 & 364 & 111k  & 1.220 &	\textbf{-7}  & 39k   & \textbf{0.787} & \textbf{-7} \\ \hline
+168	(-1)  &   39k &   1.383 & 98k & 263k  &   0.810 & 235 & 86k   & 1.716 &	\textbf{-1}  & 11k   & \textbf{0.632} & \textbf{-1} \\ \hline
+287	(-3)  &   38k &   1.842 & 93k & 272k  &   0.828 & 113 & 150k  & 7.902 &	\textbf{-3}  & 12k   & \textbf{0.681} & \textbf{-3} \\ \hline
+329	(-2)  &   37k &   1.737 & 65k & 57k   &   1.199 & 65  & 29k   & 0.634 &	\textbf{-2}  & 6k    & \textbf{0.468} & \textbf{-2} \\ \hline
+801	(-8)  &   27k &   1.113 & 55k & 202k  &   0.706 & 41  & 61k   & 1.591 &	\textbf{-8}  & 9k    & \textbf{0.405} & \textbf{-8} \\ \hline
+802	(-3)  &   16k &   1.240 & 39k & 128k  &   0.950 & 24  & 17k   & 2.195 &	\textbf{-3}  & 6k    & \textbf{0.465} & \textbf{-3} \\
+\hline
+\end{tabular}}
+\end{center}
+\label{tab:more_rec_error}
+\vspace{-5 pt}
+\end{table}
+
+
+% \begin{table}[h]
+% \small
+% \begin{center}
+% \begin{tabular}{c|c|c|c|c|c|c|c|c|c|c|c|c}
+% \hline
+% % Model & \multicolumn{3}{|c|}{PC} & \multicolumn{3}{|c|}{SAT} & \multicolumn{3}{|c|}{VC} & \multicolumn{3}{|c|}{Ours} \\
+% Model & $020$ & $068$ & $077$ & $125$ & $128$ & $129$ & $152$ & $168$ & $287$ & $329$ & $801$ & $802$ \\
+% \hline
+% 020 & / & / & / & / & / & / & / & / & / & / & / & / \\
+% \hline
+% \end{tabular}
+% \end{center}
+% \caption{\red{TODO}}
+% \label{tab:more_rec_error}
+% \vspace{-20 pt}
+% \end{table}
+
+
+
+\subsection{Comparison with the \emph{CAD\_MEDIAL} Method}
+
+% \setlength{\columnsep}{10 pt}
+% \begin{wrapfigure}{r}{0.3\linewidth}
+% %\vspace{-15 pt}
+% \includegraphics[width = \linewidth]{figs/results/cad_medial/cad_medial_prob.png}
+% \vspace{-5 pt}
+% % \label{fig:mp}
+% % \vspace{-5 pt}
+% \end{wrapfigure}
+
+To our best knowledge, CAD\_MEDIAL \cite{dey2003approximate} is the only method that works on preserving external features of medial axis so far. 
+% Dey et al. sample \emph{triplets} such as $ss_ls_r$ near the region of sharp edges where $s_l$ and $s_r$ are the neighbors of $s$ (right). They expect $ss_ls_r$ to be present in the Delaunay triangulation so that the dual Voronoi edge $v_1v_2$ can appear in their medial axis which is a subset of the Voronoi diagram. Suppose $s^{'}$ and $s^{''}$ are the two adjacent sample points of $s$ on sharp edge. In order to connect the subset of Voronoi facets to the sharp edge, two triangles $sv_1v_2$ and $ss^{'}v_1$ need to be added. This infers $v_1$ must be Voronoi vertex of both triplet $ss_ls_r$ and triplet $s^{'}s^{'}_ls^{'}_r$, means two neighboring triplets must share the same dual circumsphere of $v_1$. 
+However, their sampling condition near sharp edges is extremely strict and very hard to be achieved if the sharp edge is not a straight line. 
+% Medial\_CAD mentioned that they sample the non-smooth regions densely with conservative estimates. Fig.~\ref{fig:comp_medialCAD} shows a comparison. 
+Fig.~\ref{fig:comp_medialCAD} shows the visual comparison of the medial mesh quality of ours and CAD\_MEDIAL with different numbers of surface samples used on a CAD model. It also shows the Hausdorff distances w.r.t. its ground truth medial axis. It can be seen that increasing the number of surface samples for CAD\_MEDIAL would make their generated medial mesh more complete, however, the sampling density around sharp edges needs fine tuning and very likely to generate incomplete structures. In contrast, our method does not require strict sampling condition around those non-smooth surface regions and produces more accurate approximation of convex external features with smaller Hausdorff distances. 
+
+
+% Unfortunately, the code for CAD\_MEDIAL is inaccessible, so we use the code for \emph{MEDIAL} method \cite{dey2002approximate} as base and implement the remedies by ourselves based on the algorithm given in CAD\_MEDIAL.
+
+% \begin{figure*}[t!]
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/results/cad_medial/comparisons.001.jpeg}
+%     \caption{Comparison with Medial\_CAD \cite{dey2003approximate} on two CAD models. $\epsilon^{1}$ is one-side Hausdorff distance from surface to reconstruction. $\epsilon^{2}$ is one-side Hausdorff distance from reconstruction to surface. $\#v$ is the number of surface samples and $\#s$ is the number of calculated medial spheres.}
+%     \label{fig:results_cad_medial}
+% \end{figure*}
+
+
+
+% \begin{figure*}[h]
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/results/comparisons.002.jpeg}
+%     \caption{Comparing our method and two sampling based methods: PC \cite{amenta2001power}, SAT \cite{miklos2010discrete}, and one voxel based method VC \cite{yan2018voxel} }
+%     \label{fig:comp_recon}
+% \end{figure*}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/comp_recon/recon_329.pdf}
+    \vspace{-5pt}
+    \caption{Qualitative comparison of the medial mesh and quantitative comparison of the reconstructed mesh among our method and two sampling-based methods: PC \cite{amenta2001power} and SAT \cite{miklos2010discrete}, and a voxel-based method VC \cite{yan2018voxel}.}
+    \label{fig:comp_recon}
+\end{figure}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/comp_features/comp_features.pdf}
+    \vspace{-5pt}
+    \caption{Comparing the feature preserving ability of our method with two sampling-based methods: PC \cite{amenta2001power} and SAT \cite{miklos2010discrete}, also a voxel-based method VC \cite{yan2018voxel}.}
+    \label{fig:comp_features}
+\end{figure}
+
+\subsection{Comparison with Sampling-based Methods}
+
+We compare our method with Power Crust (PC) \cite{amenta2001power} regarding the generated medial mesh (Fig.~\ref{fig:comp_gt}), the surface reconstruction from MAT (Fig.~\ref{fig:comp_recon}), and the feature preservation quality (Fig.~\ref{fig:comp_features}). Similar to other sampling-based methods, the quality of medial mesh generated using PC would improve when the surface sampling density increases. However, their method cannot preserve any medial feature and the generated medial mesh is not thin with large number of flat tetrahedrons.
+
+We also experiment with the SAT method \cite{miklos2010discrete} using two values of the sampling distance parameter: $\delta = 0.03$ and $\delta=0.01$, and setting the scale parameter to $s=1.0$. The smaller $\delta$ yields a good reconstruction precision. However, it favors a dense representation with a large number of medial spheres. The qualitative and quantitative comparison results are shown in Fig.~\ref{fig:comp_recon}.
+% As shown in Fig.~\ref{fig:comp_features}, SAT cannot preserve medial features of input mesh surfaces in their MAT results. It usually generates ill-posed faces around concave regions and the medial structure is not complete around convex sharp edges of input surfaces. 
+SAT cannot preserve external features of input mesh surface in their MA results as the medial structure is not complete around convex sharp edges of input surfaces. Even though SAT generates promising result when preserving internal features on some models, it requires large amount of medial spheres (\ie 256k and 127k in Fig.~\ref{fig:comp_features} with $\delta=0.01$) comparing to our method (\ie 15k and 8k in Fig.~\ref{fig:comp_features}). When the number of medial spheres is not adequate even with same sampling parameter (\ie 7k and 57k in Fig.~\ref{fig:comp_recon} with $\delta=0.01$), SAT generates ill-posed faces around internal features. In addition, SAT also routinely produce topological errors, as shown by the Euler characteristic in Fig.~\ref{fig:comp_features}.
+
+In contrast, our method preserves better external features and comparable (if not better) internal features, which leads to better surface reconstructions from the generated medial meshes. It is worth mentioning that, our method does not require large amount of medial spheres, since the design of our framework allows us to directly sample feature spheres without increasing the number of non-feature medial spheres as most of sampling-based and voxel-based methods do. In addition, the Euler characteristic shows the topological correctness and thinness of our generated medial mesh.
+
+\subsection{Comparison with the \emph{Voxel Core} Method}
+
+% We compare the reconstruction quality with the Voxel Core (VC) method \cite{yan2018voxel} by setting two voxel sizes $64^3$ and $256^3$ with a default pruning parameter $\lambda=0.04$, as shown in Fig.~\ref{fig:comp_recon}. 
+We compare the reconstruction quality with the Voxel Core (VC) method \cite{yan2018voxel} by setting two voxel sizes: (1) $256^3$ with a default pruning parameter $\lambda=0.04$; (2) $512^3$ with pruning parameter $\lambda=0.01$ (the default parameter $0.04$ prunes excessively so that the medial mesh can not be properly maintained), as shown in Fig.~\ref{fig:comp_recon}. 
+% Unlike SAT which produces zig-zag medial structures near convex non-smooth regions, VC generates smooth but shrunken medial mesh structure. This shrinkage is related to the $\lambda$-pruning. 
+We also show a comparison of two VC results w/o and w/ pruning in Fig.~\ref{fig:comp_vc_prune}. 
+% The result without pruning (Fig.~\ref{fig:comp_vc_prune} (a)) completes the medial structure around non-smooth region but at the same time generated large amount of redundant faces. Their medial mesh generated with $\lambda$-pruning shrinks the medial structures (Fig.~\ref{fig:comp_vc_prune} (b)). 
+
+The medial mesh generated from VC has the following two problems regarding external features. First, the more VC shrinks, the reconstructed shape is more rounded (Fig.~\ref{fig:comp_recon}). If VC shrinks less, redundant structures (Fig.~\ref{fig:comp_vc_prune} (a)) remain in the resulting medial mesh. Secondly, the boundary curves on VC's medial mesh have good correspondence with the external feature only when the sharp edges of input shape are parallel to the voxels’ boundaries. For external features of curves, VC produces zig-zag structures around the feature curves (Fig.~\ref{fig:comp_vc_prune} (b)). Similar as SAT, VC requires more number of medial spheres (usually $\geq 2$ times more) than ours in order to generate smooth medial structure around internal features (Fig.~\ref{fig:comp_vc_prune}). Our method, on the contrary, preserves the complete medial structure with a lower reconstruction error and a fewer number of medial spheres (Fig.~\ref{fig:comp_vc_prune} (c)).
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/comp_vc_prune/comp_vc_prune.pdf}
+    \vspace{-5pt}
+    \caption{Comparing medial mesh results of our method (c) with VC \cite{yan2018voxel} w/o (a) and w/ (b) $\lambda$-pruning.}
+    \label{fig:comp_vc_prune}
+\end{figure}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/comp_gt_object2/comp_gt.pdf}
+    \vspace{-5pt}
+    \caption{Quantitative comparison with PC \cite{amenta2001power}, SAT \cite{miklos2010discrete}, and VC \cite{yan2018voxel} on the medial mesh, with their Hausdorff distances measured w.r.t. the ground-truth medial axis.}
+    \label{fig:comp_gt}
+\end{figure}
+
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/results/saddle/saddle.pdf}
+    \vspace{-5pt}
+    \caption{Examples of corner preservation in our medial mesh: (a) a corner adjacent to four convex edges and two concave edges, forming a saddle; (b) a corner adjacent to four convex edges and three concave edges (two of them are adjacent); (c) a corner adjacent to three convex edges and three concave edges, forming a monkey saddle; (d) a corner adjacent to three sharp edges at small angles, forming a wedge; and (e) a corner at the tip of a discretized cone.}
+    \label{fig:saddle}
+\end{figure}
+
+
+\subsection{Ablation Study on Thinning Algorithm}
+\label{sec:abl_study}
+
+One important property of medial axis is its thinness, \ie it contains no three-dimensional cells. In this subsection, we give an in-depth analysis of the rational of the RPS-based sorting in our geometry-guided thinning algorithm.
+
+The plain thinning algorithm \cite{ju2007editing} prunes tetrahedrons by removing tet-face pairs randomly as long as they are simple pairs (\ie the face is on the boundary of only one tetrahedron). We found this operation routinely produce open ``pockets'' (triangles forming open cavities) even though the topology is correct. This is because the choice of simple pairs does not consider the geometry information as some faces are more important than others in a single tetrahedron. An example is shown in Fig.~\ref{fig:ablation_thinning}. The plain thinning algorithm creates unwanted open ``pockets'' (Fig.~\ref{fig:ablation_thinning} (b)) while our geometry-aware thinning algorithms produces geometrically-accurate medial meshes (Fig.~\ref{fig:ablation_thinning} (a)).
+
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/ablation/ablation_thinning.pdf}
+    \vspace{-10pt}
+    \caption{Comparison of two different thinning strategies on the model of Fig.~\ref{fig:saddle} (a): (a) medial faces sorted by our importance factor $\alpha_{ijw}$ (details in Sec.~\ref{sec:refine} and algorithm provided in Alg.~2 of Supplementary Material;
+    % ~\ref{alg:thinning} of Appendix~\ref{sec:app_algo}); 
+    (b) medial faces sorted randomly. We can see that plain thinning strategy (b) creates many open ``pockets'', while our geometry-guided thinning (a) produces an accurate medial mesh.}
+    \label{fig:ablation_thinning}
+    \vspace{-5pt}
+\end{figure}
+
+% \red{We test our method on all $73$ models using sampling parameter $r=0.6$, however, the thinning parameter $\sigma$ (also called target important factor in Sec.4.4) may vary for different models. Our topological-aware thinning process would first remove tet-face pairs then face-edge pairs of calculated medial mesh using method described in Sec.4.3. If the generated medial mesh whose boundary is not sharp edges (Fig.~\ref{fig:thinning} for example), the default value $\sigma=0.3$ would remove face-edge pairs that are not suppose to be deleted. To prevent undesired deletion generated using our thinning algorithm, we use $\sigma=0.1$ for models whose medial mesh does not ends at sharp features (marked $\star$ in Table.~\ref{tab:error}).}
+
+The target importance factor $\sigma$ (in Sec.~\ref{sec:refine}) is a parameter that controls the simplicity of the output medial mesh. All tet-faces pairs will be removed no matter what value $\sigma$ is, and $\sigma$ plays as a stop sign for removing face-edge pairs. We show the effect of different values of the parameter $\sigma$ in Fig.~\ref{fig:thinning_param}. For medial mesh with sharp edges as closed boundaries, a larger value of $\sigma$ results in a cleaner medial mesh. We use $\sigma=0.3$ for all models in Table.~\ref{tab:more_rec_error}. For medial meshes whose boundaries are not closed sharp edges, however, the default value of $\sigma=0.3$ would remove face-edge pairs that are not suppose to be deleted. To prevent undesired deletion, we use $\sigma=0.1$ for models whose medial mesh does not ends at sharp features, which includes models in Fig.~\ref{fig:comp_non_feature} and models marked $\star$ in Tab.1 of Supplementary Material.
+
+
+\begin{figure}[h]
+\center
+  \includegraphics[width=0.95\linewidth]{figs/results/ablation/thinning_param.jpeg}
+  \caption{Thinning results using different target importance factor $\sigma$. Default value $\sigma=0.3$ (b) over-pruned the medial mesh which results in holes and detached components, while a smaller value of $\sigma=0.1$ (a) prevents the over-pruning.}
+  \label{fig:thinning_param}
+  \vspace{-10pt}
+\end{figure}
+
+\begin{figure*}[h]
+\center
+  \includegraphics[width=\textwidth]{figs/all/all_font_35.jpeg}
+  \vspace{-5pt}
+  \caption{A gallery of our results using models from ABC dataset under the \textit{10k/test/2048} folder. The selection and statistics details are given in the Supplementary Material in Sec.~1 and Tab.~1.}
+  \label{fig:gallery}
+\end{figure*}
+
+
+\begin{figure*}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/results/comp_non_feature/bear_dolphin.pdf}
+    \vspace{-5pt}
+    \caption{Comparison with PC \cite{amenta2001power}, SAT \cite{miklos2010discrete}, and VC \cite{yan2018voxel} on two non-CAD models. We show the generated medial meshes and the reconstructed surfaces, and the color-coded distribution of Hausdorff errors from the reconstructed surface to the input surface.}
+    \label{fig:comp_non_feature}
+\end{figure*}
+
+
+
+
+% \subsection{Results on Various Corner Features}
+% \label{sec:results_corner}
+
+% \subsection{Results on Non-feature Shapes}
+% \label{sec:results_corner}
+
+
+\subsection{More Results}
+\label{sec:results_more}
+
+% \textit{Results on Various Corner Features}.
+\paragraph{Results on Various Corner Features.}
+We show five example results of our generated medial mesh of various corners in Fig.~\ref{fig:saddle}. The first three models (a), (b) and (c) contain saddles incident to both convex and concave edges. The fourth model (d) is a wedge with small angles. The fifth model (e) is a discretized cone with a corner at the tip. Since all of existing methods are known to have difficulties on preserving external corner features, we do not show their results as comparison. 
+
+% \textit{Results on Non-feature Shapes}. 
+\paragraph{Results on Non-feature Shapes.}
+We show a visual and quantitative comparison of our method with PC \cite{amenta2001power}, SAT \cite{miklos2010discrete} and VC \cite{yan2018voxel} on two smooth shapes in Fig.~\ref{fig:comp_non_feature}. We found that PC, SAT and our method normally give similar reconstruction accuracy while VC has higher errors since it shrank the generated medial mesh during pruning. Similar to models with features, our method generates fewer medial spheres (\ie PC  $20k$, SAT $119k$, and ours $8k$ for the bear model) and maintains the thinness property of medial axis while PC and SAT cannot.
+
+We also show a gallery of more results from ABC dataset \cite{Koch_2019_CVPR} under the \textit{10k/test/2048} folder (see Fig.~\ref{fig:gallery}). Please refer to the Supplementary Material for detailed description regarding the selection (Sec.~1) and statistics (Tab.~1).
+
+
+% \begin{figure*}[h]
+% \center
+%   \includegraphics[width=0.95\textwidth]{figs/limitations/all.jpeg}
+%   \caption{\red{A gallery of our results using models from ABC dataset under the \textit{10k/test/2048} folder. The selection and statistics details are given in the Supplementary Material in Sec.~1 and Tab.~1.}}
+%   \label{fig:gallery}
+% \end{figure*}

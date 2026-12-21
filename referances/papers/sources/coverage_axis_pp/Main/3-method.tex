@@ -1,0 +1,269 @@
+\section{Method}
+\label{sec: method}
+Our goal is to select skeletal points from a set of candidate points denoted as $P = \{p_i\}$, by utilizing a group of sampled points represented as $S=\{s_j\}$ on the surface, where each point is defined by its 3D Cartesian coordinates in $\mathbb{R}^3$. We present an effective and efficient algorithm for skeletal point selection. We denote by $P^+$ the set of selected skeletal points and $P^-$ the set of unselected ones, such that $P = P^+ \cup P^-$ always holds. We gradually select \ZY{a} point from $P^-$ and add it to $P^+$ until the selected points reach the number specified by the user. In this paper, all inner point candidates are randomly generated inside the volume; See an example in Fig.~\ref{fig:pipeline} (b).
+The algorithm for shape skeletonization is outlined through the following steps: scoring each candidate point for point selection and establishing connectivity among skeletal points.
+
+%%%%%%%
+\subsection{Coverage Score}
+To achieve compact skeletonization, we aim to select representative points that capture the key features of the given 3D object by measuring its shape coverage~\cite{dou2022coverage} capability.
+
+We first compute the medial radii $R = \{r_i\}$ for the candidate points, where $r_i$ is defined as the closest distance of $p_i$ to the sampled surface set $S$, i.e.,
+\begin{equation}\label{eq: radius_ori}
+   r_i :=  dist(p_i, S) = \min_{s_j\in S}\|p_i - s_j\|.
+\end{equation}
+The set $R$ together with the center points $P$ define the candidate balls. We slightly dilate all the balls by a small factor to their radii by offset, namely, 
+\begin{equation}
+    r_i' = r_i + \delta_r,
+    % or \quad r_i' = r_i (1 + \delta_r),
+    \label{eq:catplus_dilation}
+\end{equation}
+leading to a set of dilated balls $B= \{B_i\}$, where $B_i$ is the ball centered at $p_i$ with radius $r_i'$. A matrix $\mathbf{D}\in \{0,1\}^{m\times n}$ is introduced by~\cite{dou2022coverage}, where $m$ and $n$ are total numbers of sampled surface points and candidate skeletal points, respectively. Each entry $d_{ji}\in\{0,1\}$ of $\mathbf{D}$ indicates if the surface point $s_j$ is covered by the dilated ball $(p_i, r_i')$:
+\begin{equation}
+d_{ji}=\left\{
+\begin{aligned}
+1, & \ \text{if} \ \left\|p_i - s_j\right\|_2 \le r_i', j = 1,...,m, \ i = 1, ... , n\\
+0, & \ \text{if} \ \left\|p_i - s_j\right\|_2 > r_i', j = 1,...,m, \ i = 1, ... , n.  \\
+\end{aligned}
+\right.
+\label{eq:coverage_matrix}
+\end{equation}
+
+
+According to Eq.~\ref{eq:coverage_matrix}, we have the coverage matrix $\mathbf{D} = (d_{ji})\in \mathbb{R}^{m \times n}$, where $d_{ji} \in \{0, 1\}$ takes the value $1$ if the surface point $s_j$ is covered by the dilated ball $B_i$ and $0$ otherwise. 
+
+In this paper, we define $S'$ as the uncovered surface points, i.e.,
+\begin{equation} \label{eq:S'}
+    S' :~\{s_j\in S\;\big|\;s_j\notin B_i,\;\forall p_i\in P^+\}.
+\end{equation}
+Then we present the \textit{coverage score} to each $p_i\in P^-$, which is determined by the number of samples in uncovered surface points $S'$ that $B_i$ covers
+\begin{equation}
+    Cov_i := \sum_{j: s_j\in S'} d_{ji}.
+    \label{eq:cover_score}
+\end{equation}
+If the dilated ball $B_i$ of a candidate point $p_i$ can cover lots of surface samples from the surface point set $S'$, $p_i$ should be regarded as a representative candidate, which indicates that it has high (local) shape approximation capability. The coverage score favors the medial balls that dominate a larger local volume of the given shape during the selection and thus promotes a high coverage rate (See Appendix.~C) of the overall shape to effectively enforce consistency with the input shape.
+
+\subsection{Uniformity Score}
+In addition to the coverage score that intrinsically relates the skeletal points with the model surface, one needs to guarantee uniformity among the selected skeletal points.
+In other words, the selected points themselves should be relatively uniformly distributed in the space instead of clustering together to avoid redundancy. For this purpose, we introduce the \textit{uniformity score}, which aims at punishing those candidate points close to the set of currently selected points $P^+$. Specifically, for each $p_i\in P^-$, its uniformity score is defined as
+\begin{equation}\label{eq:uniform}
+    Unif_i := dist(p_i, P^+) = \min_{p_{i'}\in P^+}\|p_i - p_{i'}\|.
+\end{equation}
+\begin{wrapfigure}{r}{2cm}
+\vspace{-3.5mm}
+  \hspace*{-5mm}
+  \centerline{
+  \includegraphics[width=25mm]{Figs/fig_uniformity_new.png}}
+  \vspace*{-4mm}
+\end{wrapfigure} 
+To illustrate the mechanics of the uniformity score defined above, consider skeletal point selection for a simple planar shape, where the $p_1, p_2, p_3, p_4$ are selected points within a rectangular shape. If not considering the effect of the coverage score, then according to Eq.~\ref{eq:uniform}, the next skeletal point $p$ (highlighted in red) should be the intersection point of the line segments connecting $p_1$ and $p_3$, as well as $p_2$ and $p_4$, ensuring that $\min_{i\in\{1, 2, 3, 4\}}\|p-p_i\|$ is the largest within the rectangle, leading to the highest possible uniformity score for the selected point.
+Following this pattern, the subsequent four selected points (highlighted in blue) should be placed at the centroids of their respective triangles, resulting in a relatively uniform distribution of the selected skeletal points.
+
+\subsection{Centrality Score}
+We further encourage the centrality of the selected points by introducing a centrality score for each candidate skeletal point. The more central a point is in terms of medial ball positioning, the higher its score. It excludes points too close to the surface to avoid their susceptibility to surface irregularities and noise.
+Specifically, for each $p_i\in P^-$, we define its centrality score based on its medial radius by
+\begin{equation}\label{eq:reg}
+    Centr_i := -\frac{1}{r_i}, 
+\end{equation}
+where $r_i$ is the radius of $p_i$ defined in Eq.~\ref{eq: radius_ori}.
+
+
+\subsection{Final Score}
+We assign a final score to each candidate $p_i\in P^-$ by combining its coverage score, uniformity score, and centrality score.
+We denote the three score vectors as $\mathbf{Cov} = (Cov_i)$, $\mathbf{Unif} = (Unif_i)$, and $\mathbf{Centr} = (Centr_i)$, respectively.
+Since these scores have different scales, we apply standardization before integrating them. Specifically, for each $p_i \in P^-$, we perform the following transformation to $Cov_i$, $Unif_i$ and $Centr_i$
+\begin{equation}\label{eq:standardization}
+\begin{aligned}
+     & Cov_i \leftarrow \frac{Cov_i - mean(\mathbf{Cov})}{std(\mathbf{Cov})},\\
+     & Unif_i \leftarrow \frac{Unif_i - mean(\mathbf{Unif})}{std(\mathbf{Unif})},\\
+     & Centr_i \leftarrow \frac{Centr_i - mean(\mathbf{Centr})}{std(\mathbf{Centr})},
+\end{aligned}
+\end{equation}
+where $mean(\cdot)$ and $std(\cdot)$ represent the sample mean and sample standard deviation respectively.
+Then we integrate the three scores by summing them up, i.e.,
+\begin{equation}\label{eq:score}
+    Score_i := Cov_i + Unif_i + Centr_i.
+\end{equation}
+After computing $Score_i$ for all $p_i\in P^-$, we select the candidate that achieves the highest score.
+An overview of the heuristic algorithm is summarized in Algorithm \ref{heuristic}. An ablation study on different scoring schemes is given in Sec.~\ref{subsubsec:scoring}.
+
+
+\begin{algorithm}
+  \SetAlgoLined
+  \KwIn{sampled surface points $S$, candidate skeletal points $P$, dilation factor $\delta_r$, target number of selected points $|V|$.}
+  \KwResult{the set of selected skeletal points $P^+$}
+  Compute matrix $\mathbf{D}$ based on Eq.~\ref{eq:coverage_matrix}, 
+  Initialize $S' = S$, $P^+ = \emptyset$, $P^- = P$ and $k=1$\;
+  \While{$S'\neq \emptyset$ and $k\leq |V|$}{
+    \For{$p_i\in P^-$}{
+    Compute $Cov_i$ according to Eq.~\ref{eq:cover_score}\;
+    Compute $Unif_{i}$ according to Eq.~\ref{eq:uniform}\;
+    Compute $Centr_{i}$ according to Eq.~\ref{eq:reg}\;
+    }
+    Compute the mean and standard deviation for the two vectors $\mathbf{Cov} = (Cov_i)$ and $\mathbf{Unif} = (Unif_i)$\;
+    \For{$p_i\in P^-$}{
+    Standardize $Cov_i$, $Unif_i$ and $Centr_i$ according to Eq.~\ref{eq:standardization}\;
+    Compute $Score_i$ according to Eq.~\ref{eq:score}\;
+    }
+    Select $p_{i_k} \leftarrow \arg\max_{p_i\in P^-} \{Score_i\}$\;
+    Update $P^+ \leftarrow P^+\cup \{p_{i_k}\}$, $P^- \leftarrow P^-\setminus \{p_{i_k}\}$\;
+    Update $S'$ according to Eq.~\ref{eq:S'}\;
+    % $S' \leftarrow S' \setminus \{j: d_{ji_k}=1\}$\;
+    Set $k \leftarrow k+1$\;
+    }
+  \caption{Coverage Axis++ for inner point selection}\label{heuristic}
+\end{algorithm}
+
+\subsection{Candidate and Surface Point Generation}
+\label{sec:point_generation_sec}
+In this paper, for mesh or point cloud inputs, we always randomly generate the set of candidate points $P$ ($|P|$ = 10000) inside the volume using volumetric sampling\footnote{https://www.meshlab.net}. The number of surface samples $S$ is $1500$ in all the comparisons (except for Appendix.~A). For mesh input, we employ Poisson-disk sampling~\cite{corsini2012efficient} to get the surface sample. For point cloud input, surface samples are obtained by white noise sampling~\cite{gptoolbox}, and fast winding number~\cite{barill2018fast} is used for inside-outside determination.
+
+\subsection{Connectivity of Skeletal Points}
+\label{subsec:connection}
+% Next, we establish the connections among selected the skeletal points to form the skeleton. 
+
+\subsubsection{Mesh Input} 
+\label{sec:mesh_input_connection}
+
+For a mesh input, we aim to build up a connection while preserving the topology of the skeleton, for which we employ the edge collapse strategy of Q-MAT \cite{li2015q} which is based on a Voronoi diagram. Following~\cite{amenta2001power, wang2022restricted, dou2022coverage}, we initialize the initial Voronoi diagram $\textbf{VD}$ using the surface points. We then embed the selected points in the Voronoi diagram using the nearest projection, following~\cite{dou2022coverage}. We simplify $\textbf{VD}$ using the edge collapse strategy~\cite{li2015q}.  \ZY{Specifically, during this process, each edge is checked and collapsed using the edge collapse strategy~\cite{li2015q} based on the Spherical Quadric Error Metric~\cite{li2015q, thiery2013sphere}. We use additional conditions during edge collapse: If both endpoints of an edge to be collapsed are not selected points, we directly apply the edge collapse strategy following~\cite{li2015q}. If one endpoint of an edge is a selected point and the other is not, during edge collapse, the selected point is preserved. If both endpoints of an edge are selected points, the edge is preserved and skipped. This process continues until all edges have endpoints that belong to the selected points; See Fig.~\ref{fig:edge_collapse}.} We adopt topology preservation~\cite{dey1999topology} and mesh inversion avoidance strategy~\cite{garland1997surface} during the collapse. The simplification result $\textbf{VD}'$ serves as the final MAT of the given mesh input. 
+\begin{figure}[t]
+    \centering
+  \begin{overpic}
+[width=\linewidth]{Figs/fig_edge_collapse.png}
+\put(18,-3){(a)}
+\put(51,-3){(b)}
+\put(84,-3){(c)}
+\end{overpic}
+ \vspace{-3mm}
+    \caption{\ZY{An illustration of the edge collapse process. The surface is in black, with selected skeletal points highlighted in red. The collapsed edges are shown with dashed lines.}}
+    \label{fig:edge_collapse}
+    \vspace{-6mm}
+\end{figure}
+
+\noindent \textit{{Remark.}} Notably, not all Voronoi vertices inside the given shape can be used to approximate the medial surface. One has to use \textit{Pole}s (a subset of inside Voronoi vertices) for medial surface approximation according to~\cite{amenta2001power}. However, in practice, we find the collapse over the original Voronoi diagram $\textbf{VD}$ yields relatively stable outcomes for a compact medial surface approximation. \ZY{Furthermore, the connectivity of skeletal points (edges and facets in MAT) is crucial information in the output MAT results. This connectivity is significantly important for downstream applications such as shape analysis and reconstruction, which we discuss in detail in Appendix~E.}
+
+\begin{wrapfigure}{r}{3cm}
+\vspace{-3.5mm}
+  \hspace*{-5mm}
+  \centerline{
+  \includegraphics[width=35mm]{Figs/fig_pd_connection.png}}
+  \vspace*{-4mm}
+\end{wrapfigure} 
+\subsubsection{Point Cloud Input} Topology preservation during connection establishment for point clouds is challenging. The aforementioned edge collapse techniques~\cite{li2015q, pan2019q} are not applicable as they require a watertight surface. Thus, we approximate the MAT connection using the Power Diagram following~\cite{amenta2001power}. We compute the Power diagram $\textbf{PD}$ on the set of $\{B'(p_i,r_i'), p_i \in P^+\} \cup \{B(s_j, \delta_r), s_j \in S\} $ where $P^+$, $S$ and \ZY{$r_i' = r_i + \delta_r$~(Eq.~\ref{eq:catplus_dilation}) are sets of selected points, surface points and dilated radius, respectively}. Then, the connectivity among skeletal points is obtained by extracting edges among the selected inner points on the dual of $\textbf{PD}$, regular triangulation $\textbf{RT}$ (in other words, weighted alpha complexes). \ZY{In the inset figure, the \( P^+ \) points are depicted in red, while the surface samples are shown in black. The medial balls with original radius \( r \) and dilated radius \( r' \) are illustrated in red and yellow, respectively. Connectivity is established by the connections among selected points of the regular triangulation \(\mathbf{RT}\), which are also colored as black solid lines. Additionally, the power plane between the two sites is visualized in blue.} This approach can also be applied to mesh inputs, as the computation of the Power Diagram does not depend on the underlying surface being watertight. An overview of our pipeline is shown in Fig.~\ref{fig:pipeline}.
+
+
+\subsection{Discussion}
+\label{subsec: algo-benifit}
+\subsubsection{Complexity} 
+Our method (Algorithm \ref{heuristic}) has a polynomial complexity.
+Specifically, computing $Cov_i$ and $Centr_i$ costs $O(|S|)$ operations, while $Unif_i$ requires $O(|V|)$ operations. 
+Hence summing up for all $p_i\in P^-$ gives complexity $O(|P|\cdot|S|)$, considering that $|V|$ is usually very small compared to $|S|$ and $|P|$. Standardizing $\mathbf{Cov}$, $\mathbf{Unif}$ and $\mathbf{Centr}$, as well as sorting, each take $O(|P|)$ operations. 
+Taking into account that the procedure repeats for a maximum of $|V|$ times, the overall complexity of Algorithm \ref{heuristic} can be expressed as $O(|S|\cdot|P|\cdot |V|)$.
+Fig.~\ref{fig:time_ablation} validates this complexity empirically by illustrating the impact of different set sizes $|P|$, $|S|$ and $|V|$ on the running time of Coverage Axis++.
+In contrast, Coverage Axis requires an exponential cost in the worst case. Although modern solvers accelerate the solving process, long computation time is incurred in the worst case; See Tab.~\ref{table:QMAT}. 
+
+\begin{table*}
+\footnotesize
+\begin{center}
+\vspace{13mm}
+\caption{Quantitative comparison on run time and shape approximation error between Coverage Axis and Coverage Axis++. The inputs are meshes and point clouds. \textbf{Time}: \textit{Runtime measured in seconds.} $|V|$: \textit{The number of skeletal points.} We set the number of selected skeletal points of our method the same as the Coverage Axis~\cite{dou2022coverage} for a fair comparison.}
+\label{table:QMAT}
+\vspace{-1mm}
+\resizebox{\textwidth}{!}{
+\setlength{\tabcolsep}{0.6mm}{
+\begin{tabular}{p{1.5cm}|p{0.9cm}<{\centering}|cccc|cccc|cccc|cccc}
+\hline
+\multirow{3}{*}{Model} & \multirow{3}{*}{$|V|$ } & \multicolumn{8}{c|}{Mesh}  & \multicolumn{8}{c}{Point Cloud}\\
+\cline{3-18}
+  &  &  \multicolumn{4}{c|}{Coverage Axis} & \multicolumn{4}{c|}{Coverage Axis++} & \multicolumn{4}{c|}{Coverage Axis} & \multicolumn{4}{c}{Coverage Axis++}  \\
+  &  &  \textbf{Time} & $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ & \textbf{Time} &  $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ & \textbf{Time} & $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ & \textbf{Time} & $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$\\
+    \hline
+    Bear-1 & $68$ & $12.6$ & $3.964\%$ & $4.107\%$ & $4.107\%$ & \toptime{$1.7$} & $3.846\%$ & $4.047\%$ & \topac{$4.047\%$} & 14.1	& 4.707\%	& 6.031\%	& 6.031\%	& \toptime{$3.3$}	& 5.092\%	& 6.016\%	& \topac{$6.016\%$}
+\\
+    Bear-2 & $49$ & $2.3$ & $4.345\%$ & $5.016\%$ & $5.016\%$  & \toptime{$1.0$} &	$4.313\%$ & $4.572\%$ & \topac{$4.572\%$} & 3.6	& 8.220\%	& 8.103\%	& 8.220\%	& \toptime{$2.3$}	& 3.739\%	& 4.531\%	& \topac{$4.531\%$}
+ \\
+	Bird & $83$ & >1000 & $2.879\%$ & $2.861\%$ & $2.879\%$ & \toptime{$2.3$} & $2.306\%$ & $2.560\%$ & \topac{$2.560\%$} & >1000	& 3.166\%	& 6.810\%	& 6.810\%	& \toptime{$3.9$}	& 2.590\%	& 2.561\%	& \topac{$2.590\%$}
+\\ 
+    Bug & $137$ &	$14.4$ & $4.632\%$ & $4.586\%$ & $4.632\%$ & \toptime{$5.4$}	& $3.114\%$ &	$4.511\%$ & \topac{$4.511\%$} & 16.2	& 9.208\%	& 8.366\%	& 9.208\%	& \toptime{$7.5$}	& 8.262\%	& 4.398\%	& \topac{$8.262\%$}
+\\
+    Bunny & $73$ & $2.1$ & $7.625\%$ & $7.634\%$ & $7.634\%$ &\toptime{$1.5$} & $4.860\%$ & $5.771\%$	& \topac{$5.771\%$} & 3.4	& 6.391\%	& 11.398\%	& 11.398\%	& \toptime{$3.0$}	& 4.324\%	& 6.091\%	& \topac{$6.091\%$}
+\\
+    Camel & $93$ & $38.5$ & $3.487\%$ & $6.420\%$ &	$6.420\%$ &\toptime{$2.5$ }& $2.175\%$ &	$5.556\%$ & \topac{$5.556\%$} & 40.0	& 8.340\%	& 7.552\%	& 8.340\%	& \toptime{$4.1$}	& 3.706\%	& 5.108\%	& \topac{$5.108\%$}
+\\
+    Chair &	$115$ & >1000 & $2.113\%$ &	$2.119\%$ &  \topac{$1.903\%$} &	\toptime{$4.5$} & $2.035\%$ &	$2.947\%$ & {$2.947\%$}  & >1000 & 3.210\%	& 4.199\%	& 4.199\%	& \toptime{$6.2$}	& 3.160\%	& 2.890\%	& \topac{$3.160\%$}
+\\
+    Crab-1 & $93$ & $17$ & $2.546\%$ & $2.592\%$ & \topac{$2.592\%$} & \toptime{$2.9$} & $2.744\%$ &	$2.608\%$ & {$2.744\%$} & 18.5	& 3.476\%	& 3.232\%	& 3.476\%	& \toptime{$4.5$}	& 2.862\%	& 3.207\%	& \topac{$3.207\%$}
+\\
+    Crab-2 & $107$ & $16.4$	& $2.901\%$ &	$2.593\%$ & $2.901\%$ & \toptime{$4.0$} & $2.825\%$ &	$2.767\%$ & \topac{$2.825\%$} & 17.9	& 3.221\%	& 3.878\%	& 3.878\%	& \toptime{$5.7$}	& 2.764\%	& 2.778\%	& \topac{$2.778\%$}
+\\
+    Cup	& $243$ & >1000 &	$9.840\%$ & $6.031\%$ & $9.840\%$	& \toptime{$13.8$} & $9.247\%$ & $6.251\%$ & \topac{$9.247\%$}  & >1000	& 6.658\%	& 7.214\%	& 7.214\%	& \toptime{$16.4$}	& 6.701\%	& 3.809\%	& \topac{$6.701\%$}
+\\
+    Dinosaur & $66$ & $2.4$ & $2.903\%$ &	$2.896\%$ & $2.903\%$ &	\toptime{$1.4$} & $2.308\%$ &	$2.672\%$ & \topac{$2.672\%$} & 3.8	& 1.978\%	& 2.175\%	& \topac{$2.175\%$}	& \toptime{$2.8$}	& 2.920\%	& 3.287\%	& 3.287\%
+\\
+    Dolphin	& $30$ & $14.1$ & $16.926\%$ & $42.999\%$ &	$42.999\%$ & \toptime{$0.7$} & $4.916\%$ & $15.323\%$ & \topac{$15.323\%$} & 15.3	& 16.840\%	& 42.768\%	& 42.768\%	& \toptime{$2.1$}	& 6.652\%	& 21.393\%	& \topac{$21.393\%$}
+\\ 
+    Elephant & $94$ & $2.9$ & $3.216\%$ & $3.525\%$ & \topac{$3.525\%$} &	\toptime{$2.4$} & $3.373\%$ &	$3.874\%$ & {$3.874\%$} & 4.4	& 3.519\%	& 3.732\%	& \topac{$3.732\%$}	& \toptime{$4.0$}	& 3.395\%	& 6.155\%	& 6.155\%
+\\
+    Fandisk	& $127$ &	$401.8$ &	$5.012\%$ & $4.597\%$ &	$5.012\%$ & \toptime{$4.6$} &	$3.849\%$ & $4.067\%$ & \topac{$4.067\%$} & 403.3	& 11.310\%	& 9.870\%	& 11.310\%	& \toptime{$6.3$}	& 3.503\%	& 4.298\%	& \topac{$4.298\%$}
+\\
+    Femur &	$26$ & $2.0$ & $2.288\%$ & $2.272\%$ & $2.288\%$  & \toptime{$0.4$} & $2.314\%$ &	$3.095\%$ & \topac{$3.095\%$} & 3.4	& 4.703\%	& 4.953\%	& 4.953\%	& \toptime{$2.0$}	& 2.231\%	& 3.010\%	& \topac{$3.010\%$}
+\\
+    Fish & $43$ &	$41.4$ & $3.686\%$ & $9.077\%$ & $9.077\%$ & \toptime{$1.1$} & $3.421\%$ &	$4.809\%$ & \topac{$4.809\%$} & 42.7	& 7.824\%	& 12.980\%	& 12.980\%	& \toptime{$2.5$}	& 3.627\%	& 4.155\%	& \topac{$4.155\%$}
+\\
+    Giraffe	& $71$ & $2.8$ & $1.914\%$ & $2.396\%$ & \topac{$2.396\%$} & \toptime{$1.7$} & $1.831\%$ &	$4.208\%$ & {$4.208\%$} & 4.3	& 4.389\%	& 3.260\%	& 4.389\%	& \toptime{$3.2$}	& 2.727\%	& 3.975\%	& \topac{$3.975\%$}
+\\ 
+    Guitar & $71$ & >1000 & $2.255\%$ &	$2.182\%$ & \topac{$2.255\%$} &	\toptime{$1.7$} & $2.136\%$ & $2.497\%$ & {$2.497\%$}  & >1000 & 2.072\%	& 2.276\%	& \topac{$2.276\%$}	& \toptime{$3.3$}	& 4.054\%	& 2.426\%	& 4.054\%
+\\
+    Hand & $47$ &	$11.2$ & $2.104\%$ & $2.074\%$ & $2.104\%$ & \toptime{$1.1$} & $1.974\%$ & $1.975\%$ & \topac{$1.975\%$} & 12.4	& 8.900\%	& 8.428\%	& 8.900\%	& \toptime{$5.9$}	& 2.237\%	& 2.328\%	& \topac{$2.328\%$}
+\\
+    Human & $46$ & $2.2$ & $1.827\%$ & $1.906\%$ & \topac{$1.906\%$} & \toptime{$0.9$} & $2.062\%$ &	$2.105\%$ & {$2.105\%$} & 3.4	& 2.425\%	& 3.247\%	& \topac{$3.247\%$}	& \toptime{$2.3$}	& 1.959\%	& 6.961\%	& 6.961\%
+\\
+    Kitten & $148$ & $5.0$ & $5.804\%$ & $6.679\%$ & \topac{$6.679\%$} &  \toptime{$5.0$} & $5.839\%$ & $7.798\%$ & {$7.798\%$} & \toptime{$6.6$}	& 7.415\%	& 7.941\%	& 7.941\%	& 6.8	& 7.415\%	& 7.941\%	& \topac{$7.941\%$}
+\\
+    Lifebuoy & $33$ & $1.5$ & $2.856\%$ & $2.251\%$ & $2.856\%$ & \toptime{$0.5$} & $3.324\%$ &	$3.217\%$ & \topac{$3.324\%$} & 2.8	& 5.252\%	& 4.645\%	& 5.252\%	& \toptime{$1.9$}	& 3.700\%	& 3.669\%	& \topac{$3.700\%$}
+\\
+    Neptune & $53$ & $3.0$ & $5.947\%$ & $11.030\%$ & $11.030\%$ &\toptime{$1.2$} &	$3.227\%$ & $9.989\%$ & \topac{$9.989\%$} & 4.5	& 4.768\%	& 14.161\%	& 14.161\%	& \toptime{$2.8$}	& 5.435\%	& 5.485\%	& \topac{$5.485\%$}
+\\
+    Octopus & $74$ & \toptime{$0.4$} & $2.556\%$ & $3.339\%$ & $3.339\%$ & $1.8$ & $2.696\%$ &	$3.005\%$ & \topac{$3.005\%$} & \toptime{$1.7$}	& 2.488\%	& 3.231\%	& 3.231\%	& 3.5	& 2.618\%	& 3.214\%	& \topac{$3.214\%$}
+\\
+    Plane & $44$ & $64.4$ &	$4.660\%$ & $10.032\%$ & $10.032\%$ & \toptime{$1.0$}	& $2.534\%$ &	$4.306\%$ & \topac{$4.306\%$} & 65.9	& 4.594\%	& 17.325\%	& 17.325\%	& \toptime{$2.4$}	& 3.704\%	& 4.500\%	& \topac{$4.500\%$}
+\\
+    Pot	& $90$ & $79.8$ & $4.376\%$ &	$3.562\%$ & \topac{$4.376\%$} &	\toptime{$2.3$} & $3.979\%$ & $5.278\%$ & {$5.278\%$} & 81.2	& 3.631\%	& 5.043\%	& 5.043\%	& \toptime{$3.6$}	& 3.548\%	& 3.726\%	& \topac{$3.726\%$}
+\\
+    Rapter & $44$ & $10.6$ & $7.073\%$ & $14.310\%$ & $14.310\%$ &  \toptime{$1.0$} & $4.089\%$ & $10.727\%$ & \topac{$10.727\%$} & 12.0	& 5.062\%	& 18.442\%	& 18.442\%	& \toptime{$2.4$}	& 7.425\%	& 9.307\%	& \topac{$9.307\%$}
+\\
+    Rocker & $112$ & >1000 & $3.660\%$ & $2.721\%$ & $3.660\%$ & \toptime{$3.5$} & $3.652\%$ & $3.274\%$ & \topac{$3.652\%$} & >1000	& 5.099\%	& 5.736\%	& 5.736\%	& \toptime{$5.1$}	& 3.570\%	& 2.989\%	& \topac{$3.570\%$}
+\\
+    Seahorse & $60$ & $37.6$ & $2.236\%$ & $3.164\%$ & \topac{$3.164\%$} & \toptime{$1.4$} & $2.296\%$ & $5.168\%$ & {$5.168\%$} & 39.0	& 3.197\%	& 5.592\%	& \topac{$5.592\%$}	& \toptime{$2.9$}	& 2.256\%	& 5.878\%	& 5.878\%
+\\
+    Spectacles & $97$ & >1000 & $2.238\%$ &	$2.319\%$ & \topac{$2.319\%$}	& \toptime{$2.8$} & $2.323\%$ & $3.080\%$ & {$3.080\%$} & >1000	& 1.984\%	& 2.395\%	& \topac{$2.395\%$}	& \toptime{$4.3$}	& 2.329\%	& 2.921\%	& 2.921\%
+\\
+    Spider & $54$	& $3.8$ & $4.629\%$ & $5.295\%$ & $5.295\%$ & \toptime{$1.1$} & $2.731\%$ &	$4.493\%$ & \topac{$4.493\%$} & 5.3	& 5.144\%	& 25.817\%	& 25.817\%	& \toptime{$2.8$}	& 4.532\%	& 5.555\%	& \topac{$5.555\%$}
+\\
+    Vase & $118$ & \toptime{$1.1$} & $3.779\%$ & $5.971\%$ & $5.971\%$ & $3.3$ & $3.575\%$ & $3.875\%$ & \topac{$3.875\%$} & \toptime{$2.9$}	& 4.199\%	& $6.034\%$	& $6.034\%$	& $5.2$	& 4.069\%	& 5.006\%	& \topac{$5.006\%$}
+\\
+    Wine glass & $278$ & >1000 & $21.310\%$ & $11.724\%$ & \topac{$21.310\%$} & \toptime{$16.7$} & $22.851\%$ & $8.828\%$ & {$22.851\%$} & >1000	& $13.673\%$	& $8.254\%$	& \topac{$13.673\%$}	& \toptime{$19.2$}	& $13.868\%$	& $5.952\%$	& $13.868\%$
+\\
+\hline
+{Average} & {-} & $236.1$ & $4.775\%$ & $6.069\%$ & 6.574\% & \toptime{$2.9$} & $3.902\%$ & $4.826\%$ & \topac{$5.362\%$} & $237.7$ & $5.669\%$ & $8.639\%$ & $8.974\%$ & \toptime{$4.6$} & $4.272\%$ & $5.016\%$ & \topac{$5.537\%$}
+ \\
+\hline
+\end{tabular}
+}
+}
+\end{center}
+\vspace{0mm}
+\end{table*}
+
+
+\subsubsection{More Features} 
+\label{subsec:more_features}
+Coverage Axis++ offers control over the number of selected inner points compared to Coverage Axis. In Sec.~\ref{sec:exp_num_skeleton}, we explore its robustness to various target numbers of selected skeletal points. This ability to specify a specific number of skeletal points is crucial for learning-based methods, ensuring compatibility with algorithms that assume a fixed number of input points~\cite{hu2019mat, tang2021skeletonnet, hu2022immat, petrov2024gem3d}.  Unlike Coverage Axis~\cite{dou2022coverage} or Neural Skeleton~\cite{clemot2023neural}, which enforces a hard constraint requiring all surface samples to be covered, our method relaxes this constraint, enhancing robustness to coverage conditions. This relaxation is particularly advantageous when dealing with a large number of surface samples. Coverage Axis++ maintains a high coverage rate of the original shape, as demonstrated in Appendix.~C.
+
+Coverage Axis++ does not impose strict requirements on the watertightness or manifoldness of the input compared with methods like Q-MAT~\cite{li2015q, pan2019q}, making it versatile for handling meshes and point clouds.
+
+Additionally, our method only requires two hyperparameters: target skeletal number $|V|$, and dilation factor $\delta_r$.
+
+
+
+
+ 

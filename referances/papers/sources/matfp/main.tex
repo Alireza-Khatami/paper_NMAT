@@ -1,0 +1,275 @@
+    %%
+%% This is file `sample-authordraft.tex',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% samples.dtx  (with options: `authordraft')
+%% 
+%% IMPORTANT NOTICE:
+%% 
+%% For the copyright see the source file.
+%% 
+%% Any modified versions of this file must be renamed
+%% with new filenames distinct from sample-authordraft.tex.
+%% 
+%% For distribution of the original source see the terms
+%% for copying and modification in the file samples.dtx.
+%% 
+%% This generated file may be distributed as long as the
+%% original source files, as listed above, are part of the
+%% same distribution. (The sources need not necessarily be
+%% in the same archive or directory.)
+%%
+%% The first command in your LaTeX source must be the \documentclass command.
+% \documentclass[sigconf,authordraft]{acmart}
+% \documentclass[acmtog]{acmart}
+%%%% Generic manuscript mode, required for submission
+%%%% and peer review
+% \documentclass[manuscript,screen,review]{acmart}
+% \documentclass[sigconf,anonymous,review]{acmart}
+% \documentclass[acmtog,anonymous,review]{acmart}
+\documentclass[acmtog]{acmart}
+%% NOTE that a single column version may required for 
+%% submission and peer review. This can be done by changing
+%% the \doucmentclass[...]{acmart} in this template to 
+%% \documentclass[manuscript,screen]{acmart}
+%% 
+%% To ensure 100% compatibility, please check the white list of
+%% approved LaTeX packages to be used with the Master Article Template at
+%% https://www.acm.org/publications/taps/whitelist-of-latex-packages 
+%% before creating your document. The white list page provides 
+%% information on how to submit additional LaTeX packages for 
+%% review and adoption.
+%% Fonts used in the template cannot be substituted; margin 
+%% adjustments are not allowed.
+
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    \normalfont B\kern-0.5em{\scshape i\kern-0.25em b}\kern-0.8em\TeX}}}
+
+% %% Rights management information.  This information is sent to you
+% %% when you complete the rights form.  These commands have SAMPLE
+% %% values in them; it is your responsibility as an author to replace
+% %% the commands and values with those provided to you when you
+% %% complete the rights form.
+\setcopyright{acmcopyright}\acmJournal{TOG}
+\acmYear{2022}\acmVolume{41}\acmNumber{6}\acmArticle{1}\acmMonth{12} \acmDOI{10.1145/3550454.3555465}
+
+
+
+% %% These commands are for a PROCEEDINGS abstract or paper.
+% \acmConference[Woodstock '18]{Woodstock '18: ACM Symposium on Neural
+%   Gaze Detection}{June 03--05, 2018}{Woodstock, NY}
+% \acmBooktitle{Woodstock '18: ACM Symposium on Neural Gaze Detection,
+%   June 03--05, 2018, Woodstock, NY}
+% \acmPrice{15.00}
+% \acmISBN{978-1-4503-XXXX-X/18/06}
+
+
+%%
+%% Submission ID.
+%% Use this when submitting an article to a sponsored event. You'll
+%% receive a unique submission ID from the organizers
+%% of the event, and this ID should be used as the parameter to this command.
+%%\acmSubmissionID{123-A56-BU3}
+% \acmSubmissionID{278}
+
+%%
+%% The majority of ACM publications use numbered citations and
+%% references.  The command \citestyle{authoryear} switches to the
+%% "author year" style.
+%%
+%% If you are preparing content for an event
+%% sponsored by ACM SIGGRAPH, you must use the "author year" style of
+%% citations and references.
+%% Uncommenting
+%% the next command will enable that style.
+\citestyle{acmauthoryear}
+% Metadata Information
+\acmJournal{TOG}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% copy from MedialElastic
+\usepackage[boxed,ruled,linesnumbered]{algorithm2e} % For algorithms
+\newcommand\mycommfont[1]{\footnotesize\ttfamily\textcolor{teal}{#1}}
+\SetCommentSty{mycommfont}
+\newcommand{\popline}{\Indm\dosemic}% Undent
+\let\oldnl\nl% Store \nl in \oldnl
+\newcommand{\nonl}{\renewcommand{\nl}{\let\nl\oldnl}}% Remove line number for one line
+\renewcommand{\algorithmcfname}{ALGORITHM}
+\SetAlFnt{\small}
+\SetAlCapFnt{\small}
+\SetAlCapNameFnt{\small}
+\SetAlCapHSkip{0pt}
+\IncMargin{-\parindent}
+
+\newlength\savedwidth
+\newcommand\whline[1]{\noalign{\global\savedwidth\arrayrulewidth
+                               \global\arrayrulewidth #1} %
+                      \hline
+                      \noalign{\global\arrayrulewidth\savedwidth}}
+
+\usepackage{booktabs} % For formal tables
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{color, colortbl}
+\definecolor{lightgray}{gray}{0.9}
+\usepackage{xcolor}
+%\usepackage{natbib}
+\usepackage{wrapfig}
+\usepackage[normalem]{ulem}
+\usepackage[export]{adjustbox}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{mybox}{colback=white,colframe=black,left=7 pt,top=5 pt,
+bottom=0 pt,right=5 pt,boxsep=2 pt,toprule=0.5 pt,leftrule=0.5 pt, bottomrule=0.5 pt, rightrule=0.5 pt,breakable, enhanced, arc=0pt,outer arc=0pt}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\DeclareMathOperator*{\argmax}{\arg\!\max}
+\DeclareMathOperator*{\argmin}{\arg\!\min}
+% Roman numbers
+\usepackage{romannum}
+% strikethrough
+\usepackage{soul}
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{Computing Medial Axis Transform with Feature Preservation via Restricted Power Diagram}
+
+\acmArticle{188}
+
+
+% DO NOT ENTER AUTHOR INFORMATION FOR ANONYMOUS TECHNICAL PAPER SUBMISSIONS TO SIGGRAPH 2019!
+\author{Ningna Wang}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{University of Texas at Dallas}
+  %\streetaddress{800 W Campbell Rd}
+  %\city{Richardson}
+  %\state{Texas}
+  %\postcode{75080}
+  \country{USA}
+}
+\email{ningna.wang@utdallas.edu}
+
+\author{Bin Wang}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{Tsinghua University}
+  %\streetaddress{}
+%   \city{Beijing}
+%   \state{}
+  %\postcode{12345}
+  \country{China}
+}
+\email{wangbins@tsinghua.edu.cn}
+
+\author{Wenping Wang}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{Texas A\&M University}
+  %\streetaddress{400 Bizzell St}
+  %\city{College Station}
+  %\state{Texas}
+  %\postcode{77843}
+  \country{USA}
+}
+\email{wenping@tamu.edu}
+
+\author{Xiaohu Guo}\authornote{Corresponding author}
+%\orcid{1234-5678-9012-3456}
+\affiliation{
+  \institution{University of Texas at Dallas}
+  %\streetaddress{800 W Campbell Rd}
+  %\city{Richardson}
+  %\state{Texas}
+  %\postcode{75080}
+  \country{USA}
+}
+\email{xguo@utdallas.edu}
+
+\renewcommand\shortauthors{Wang et. al}
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+\begin{abstract}
+ We propose a novel framework for computing the medial axis transform of 3D shapes while preserving their \emph{medial features} via \emph{restricted power diagram} (RPD). Medial features, including \emph{external features} such as the sharp edges and corners of the input mesh surface and \emph{internal features} such as the seams and junctions of medial axis, are important shape descriptors both topologically and geometrically. However, existing medial axis approximation methods fail to capture and preserve them due to the fundamentally under-sampling in the vicinity of medial features, and the difficulty to build their correct connections. In this paper we use the RPD of medial spheres and its affiliated structures to help solve these challenges. The dual structure of RPD provides the connectivity of medial spheres. The surface \emph{restricted power cell} (RPC) of each medial sphere provides the tangential surface regions that these spheres have contact with. The connected components (CC) of surface RPC give us the classification of each sphere, to be on a medial sheet, a seam, or a junction. They allow us to detect insufficient sphere sampling around medial features and develop necessary conditions to preserve them. Using this RPD-based framework, we are able to construct high quality medial meshes with features preserved. Compared with existing sampling-based or voxel-based methods, our method is the first one that can preserve not only external features but also internal features of medial axes.
+\end{abstract}
+
+%
+% The code below should be generated by the tool at
+% http://dl.acm.org/ccs.cfm
+% Please copy and paste the code instead of the example below.
+%
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010371.10010396.10010402</concept_id>
+       <concept_desc>Computing methodologies~Shape analysis</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Shape analysis}
+% End generated code
+
+%%
+%% Keywords. The author(s) should pick words that accurately describe
+%% the work being presented. Separate the keywords with commas.
+\keywords{Medial Axis Transform, Feature Preservation, Restricted Power Diagram}
+
+\begin{teaserfigure}
+\center
+  \includegraphics[width=\textwidth]{figs/teaser/teaser_num_crop.png}
+  \caption{A gallery of our feature-preserving 3D medial axis results (in violet) from inputs of CAD meshes (in transparency) with sharp features.}
+  \label{fig:teaser}
+\end{teaserfigure}
+
+%%
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+\input{newcommands}
+\input{1_introduction}
+\input{2_relatedworks}
+\input{3_preliminaries}
+\input{4_methods}
+\input{5_featurepreservation}
+\input{6_results}
+\input{7_conclusion}
+
+
+%%
+%% The acknowledgments section is defined using the "acks" environment
+%% (and NOT an unnumbered section). This ensures the proper
+%% identification of the section in the article metadata, and the
+%% consistent spelling of the heading.
+\begin{acks}
+We would like to thank Shibo Song for helping us prepare figures and video for this paper. Ningna Wang and Xiaohu Guo were partially supported by National Science Foundation (OAC-2007661). Bin Wang was partially supported by National Key Research and Development Program of China (2020YFB1708900).
+\end{acks}
+
+%%
+%% The next two lines define the bibliography style to be used, and
+%% the bibliography file.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{reference}
+
+%%
+%% If your work has an appendix, this is the place to put it.
+% \appendix
+% \input{8_appendix}
+
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-authordraft.tex'.

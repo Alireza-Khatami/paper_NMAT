@@ -1,0 +1,117 @@
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=0.9\linewidth]{figs/pre/ma_cone_slab.jpeg}
+%     \vspace{-5pt}
+%     \caption{The medial axis of a 2D shape (left). Interpolation of 3D spheres to form a medial cone (middle) and a medial slab (right).}
+%     \label{fig:ma_cone_slab}
+%     % \vspace{-10pt}
+% \end{figure}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figs/pre/type_new.pdf}
+    \vspace{-15pt}
+    \caption{Examples of different classes of medial spheres in the context of their connected components (CCs) of restricted power cell (RPC). For a medial sphere, the subscript of its class type represents the number of CCs of its RPC, and the superscript represents the number of surface normals for the contact points in each CC. Note that we use the simplified notations here by removing all appearance of ``1'' from the superscript, \ie $T_3^{1,1,1}$ is simply written as $T_3$.}
+    \label{fig:medial_types}
+\end{figure*}
+
+\section{Preliminaries}
+
+\subsection{Medial Axis and Medial Mesh}
+\label{sec:pre_ma}
+
+% \setlength{\columnsep}{6 pt}
+% \begin{wrapfigure}{r}{0.25\linewidth}
+% %\vspace{-15 pt}
+% \includegraphics[width = \linewidth]{figs/pre/ma.png}
+% \vspace{-10 pt}
+% % \label{fig:mp}
+% % \vspace{-5 pt}
+% \end{wrapfigure}
+Given a closed, oriented, and bounded shape $\model \in \rspace^3$, the \textit{medial axis} $\ma$ is defined as the locus of centers of spheres that are tangent to two or more points on the boundary of $\model$, or $\bmodel$, without containing any other boundary points in its interior. %\red{??It is equivalent to define the medial axis as the locus of centers of maximally inscribed spheres.??} 
+
+
+The \textit{medial axis transform} (MAT) is formed by the medial axis $\ma$ together with its radius function. To approximate the MAT of a 3D shape $\model$, we use a non-manifold \textit{medial mesh} $\mmesh$ consisting of triangles and edges. Each vertex of $\mmesh$ represents a medial sphere $ \msphere = (\mcenter, r)$, where $\mcenter \in \rspace^3$ is the sphere center and $r \in \rspace $ is its radius. MAT can be used to reconstruct the surface through the union of enveloping volumes of its medial primitives~\cite{li2015q}. For example, the enveloping volume of an edge of the medial mesh is called a \textit{medial cone}, which is the linear interpolation of two spheres $e_{ij} = t \msphere_i + (1-t) \msphere_j$, $t \in [0, 1]$. The enveloping volume of a triangle face $f_{ijk}$ of the medial mesh is called a \textit{medial slab} that is the linear interpolation of three spheres $\msphere_i$, $\msphere_j$, and $\msphere_k$.
+% , as shown in Fig.~\ref{fig:ma_cone_slab}. 
+
+In this paper, we assume the boundary surface $\bmodel$ is provided as a watertight and manifold 3D triangular mesh, with those sharp feature edges and corners pre-labeled on the mesh. We do not have any other assumption about these sharp features, \eg how small a dihedral angle is allowed to be on a sharp edge, etc. In fact, the case when multiple sharp edges (convex and/or concave) meet at a corner is particularly challenging, \eg two adjacent sharp edges forming a small angle around a corner. Our feature preservation strategy is designed to handle all these challenging cases as discussed in Sec.~\ref{sec:feature_preservation}.
+
+\subsection{Restricted Power Diagram (RPD)}
+\label{sec:pre_RPD}
+
+The Voronoi diagram of a set of generators $\{ \mcenter_i \}_{i=1}^{n}$ is a partition of the domain $\Omega \subset \rspace^d$ into a set of cells. Each cell $\vorcell_i$ consists of the points $\anypoint \in \Omega$ closest to a particular generator $\mcenter_i$:
+\begin{equation}
+    \vorcell_i: \{ \anypoint \in \Omega | ||\anypoint - \mcenter_i|| \leq ||\anypoint - \mcenter_j||, j \neq i \}.
+\end{equation}
+The vertices of these cells are called \textit{Voronoi vertices}. The \textit{Voronoi ball} in $\rspace^3$ centered at a Voronoi vertex has at least $4$ generators on its boundary, and no generator in its interior \cite{amenta2001power}.
+
+Power diagram \cite{aurenhammer1987power} is a generalization of Voronoi diagram by weighting the given generators, and coincides with Voronoi diagram in the special case that all points have equal weights. Given a set of weighted generators $\{ \msphere_i=(\mcenter_i, r_i) \}_{i=1}^{n}$, a \textit{power cell} $\powercell_i$ is defined as:
+\begin{equation}
+     \powercell_i: \{ \anypoint \in \Omega | d_{pow}(\anypoint, \msphere_i) \leq d_{pow}(\anypoint, \msphere_j), j \neq i \},
+\end{equation}
+where $d_{pow}(\anypoint, \msphere_i) = ||\anypoint - \mcenter_i||^2 - r_i^2$ is the power distance between any point $\anypoint$ and the weighted generator $(\mcenter_i, r_i)$. 
+
+A power diagram restricted within a bounded shape $\model \subset \rspace^n$ is called a \textit{restricted power diagram} (RPD) $\mathcal{R}$, where all power cells overlap with the shape $\model $. The RPD consists of a set of \textit{restricted power cells} (RPC) $\{ \rpc_i \}_{i=1}^n$. Each cell $\rpc_i$ is the restriction of the power cell $\powercell_i$ of the weighted generator $(\mcenter_i, r_i)$ within $\model $: 
+\begin{equation}
+\rpc_i = \powercell_i \cap \model. 
+\end{equation}
+The surface RPC is the restriction of the power cell within the boundary surface of the shape, denoted as: 
+\begin{equation}
+\partial \rpc_i = \powercell_i \cap \bmodel.
+\end{equation}
+Robust and exact computation of surface RPD on a surface represented as triangle mesh is a non-trivial task. Our implementation extends Yan et al.'s algorithm \shortcite{yan2009isotropic} to compute them robustly and exactly, by replacing the metric from Euclidean to power distance.
+
+
+\begin{figure*}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/methods/overview.pdf}
+    \vspace{-15pt}
+    \caption{The pipeline of our algorithm. Given a closed manifold 3D mesh surface (a) with sharp edges and corners pre-detected (marked in black lines), the initial medial spheres (b) are generated including zero-radius spheres (shown as red points) placed on convex sharp features and inner Voronoi balls (shown as blue spheres) of surface samples, as described in Sec.~\ref{sec:initial}. Inner Voronoi balls protrudes from the surface are then updated and pushed to be tangential to the surface (c), as described in Sec.~\ref{sec:update}. An initial medial mesh (d) is then constructed based on RRT, and internal features (shown as red lines) are selected using a seam tracing algorithm, as described in Sec.~\ref{sec:init_mm}. A refined medial mesh (d) with higher quality can be obtained from feature preservation strategies and a thinning process, as described in Sec.~\ref{sec:refine}.}
+    \label{fig:overview}
+%    \vspace{-10pt}
+\end{figure*}
+
+\subsection{Classification of Medial Spheres}
+\label{sec:classification}
+
+For a medial sphere $\msphere_i = (\mcenter_i, r_i)$ that is tangent to the boundary surface at two or more points, its surface RPC $\brpc_i$ corresponds to an RPD constructed on the surface with respect to $\msphere_i$, which consists of a set of \textit{Connected Components (CCs)} of surface regions, each of which contains one or more tangential surface points. For a smooth object, the medial spheres are organized into a small amount of classes \cite{giblin2004formal}. Since we are targeting for non-smooth surfaces, we count the number of surface normals of those tangential points. We use our own notation $T_k^{n_1,...,n_k}$ for the classification of a medial sphere $\msphere_i$. Here the subscript $k$ represents the number of CCs of its RPC, and the superscript $n_1,...,n_k$ represents the number of surface normals for the tangential points in each CC. 
+
+For example, medial spheres of type $T_2^{1,1}$ lie on 2-manifold sheets, which are tangent to $\bmodel$ at exactly two distinct CCs and each CC contains only one tangential point (with its corresponding normal). Since this is the most ordinary case, to simplify the notations we remove all appearances of $1$ from the superscript, \textit{i.e}, $T_2^{1,1}$ will be simply denoted as $T_2$. For most 3D shapes, the majority of medial spheres lies on type $T_2$ of \textit{sheets}; the intersection of three or more local sheets forms a \textit{seam} of $T_3$ spheres; and seams of type $T_3$ could intersect at a \textit{junction} sphere of type $T_4$. Fig.~\ref{fig:medial_types} gives examples of these different classes. 
+
+%As a result, the surface RPC $\brpc_i$ defines the type of $\msphere$, \textit{i.e}, medial spheres with two distinct CCs are classified as type $T_2$.
+
+%Please refer Figure \ref{fig:medial_types} for graphical illustration. 
+
+
+In this paper we are handling non-smooth surfaces that could contain sharp edges and corners (either convex or concave). The tangential surface contact point on these sharp features does not have a unique and unambiguous normal. We define a \textit{convex sharp edge} and \textit{concave sharp edge} of input mesh $\bmodel$ as an edge subtending a dihedral angle less than $\pi - \sharpangle$ and more than $\pi + \sharpangle$ respectively \cite{abdelkader2020vorocrust}, where $\sharpangle < \frac{\pi}{2}$ is an angle threshold used to bound the approximation error. Note that $\sharpangle$ is a user-defined variable and users can also mark sharp features manually. A vertex of $\bmodel$ located on more than two sharp edges is defined as a \textit{corner}.
+\begin{itemize}
+\item On a \emph{convex sharp feature}, the medial spheres are of zero radii. The RPC of such zero-radius sphere have only one CC, but there could be two or three unambiguous normals associated with such feature point: sharp edges have two normals and sharp corners have at least three. Thus we denote such zero-radius medial spheres as $T_1^2$ (on a convex edge) and $T_1^u$ ($u\geq3$, on a corner). Note that a corner could be formed by a combination of both convex and concave sharp edges (Sec.~\ref{sec:extf_add_corner} discusses these different cases and the mechanism to preserve the corner). For a corner that is formed by purely concave feature edges, there is no medial axis passing through it, thus the mechanism to handle the medial spheres adjacent to it is the same as the other concave features mentioned below.
+\item On a \emph{concave sharp feature}, the medial spheres tangential to such features are not zero-radius. In fact, the normal direction of such tangential surface contacts are ambiguous (Sec.~\ref{sec:initial} gives detailed information of such medial spheres). Thus we use superscript $c$ for annotating a CC that contains a tangential contact point on any concave external feature. See the examples of $T_2^{c}$ and $T_3^{c}$ in Fig.~\ref{fig:medial_types}. Note that a medial sphere could be tangential to more than one concave feature edges on different CCs. Here we do not make distinct notations for them, as their sphere computation mechanism is similar to the case of single concave edge (see Sec.~\ref{sec:update} for the details).
+\end{itemize}
+The CC containing an infinite number of tangential contact points will be annotated with superscript $\infty$, \textit{e.g}, for a cylinder shape, the CC of a medial sphere could contain the whole circular region that has an infinite number of tangential contact points with the sphere. In practice, since our input surface is represented as a triangle mesh, the number of tangential points for such a sphere is finite. Thus the superscript $\infty$ is only for notational purpose. See the examples of $T_1^{\infty}$ and $T_2^{\infty}$ in Fig.~\ref{fig:medial_types}. They could be identified whenever a CC has more than one tangential point with diverse normals.
+
+The \textit{external features} of MAT include those convex sharp edges and their associated corners, and the \textit{internal features} of MAT include those internal spheres located on \textit{seams} (\eg types of $T_3$ and $T_3^{c}$) as well as \textit{junctions} (\eg types of $T_4$, $T_4^{c}$, and $T_2^{\infty}$). Note that the examples of classes given in Fig.~\ref{fig:medial_types} are not meant to be complete. For example, there could be a corner denoted as $T_1^{6}$ formed by three convex edges and three concave edges, and there could be a junction sphere $T_4^{c}$ that is tangential to two concave sharp edges and two other regular CCs, just to name a few. But notation-wise, all medial spheres can be represented with our CC-based classification. With this classification, the following sections discuss how we can compute these medial spheres based on such CC information, and how we can connect them to form a medial mesh while preserving both external and internal features of MAT.
+
+% There are four $\Aonefour$ medial spheres, where six $\Aonetwo$ sheets and four $\Aonethree$ curves meet. $\Azero$ medial spheres are special feature spheres with zero radius.
+
+
+% \subsection{Medial Features}
+% \label{sec:features}
+
+% There are two types of \textit{medial features} related to the medial axis of a shape. \textit{External features} are inherited from the input mesh, such as sharp edges and corners of input mesh. We define a \textit{sharp edge} of input mesh $\bmodel$ as an edge subtending a dihedral angle less than $\pi - \sharpangle$, where $\sharpangle < \frac{\pi}{2}$ is an angle threshold used to bound the approximation error \cite{abdelkader2020vorocrust}. Medial spheres locates on sharp edges are zero-raii spheres of type $T_1^{2}$. A vertex of $\bmodel$ incident to more than two sharp edges is defined as a \textit{sharp corner} (\eg type $T_1^{3}$). \textit{Internal features} include those internal spheres located on the intersection curves of two or more sheets named \textit{seams} (\eg  types of $T_3$ and $T_3^{c}$) as well as intersection corners of curves named \textit{junctions} (\eg types of $T_4$ and $T_2^{\infty}$). 
+
+
+%A polyline arises from a chain of connected feature curves is called a \textit{feature crease}, exists for both internal and external, and either forms a cycle or connects two feature corners. 
+
+% All medial spheres located on the feature creases are named \textit{feature spheres}, which can be either external or internal.
+
+% \subsubsection{External Feature}
+% \label{sec:features_external}
+
+% We define a \textit{sharp edge} of input mesh $\bmodel$ as an edge subtending a dihedral angle less than $\pi - \sharpangle$, where $\sharpangle < \frac{\pi}{2}$ is an angle threshold used to bound the approximation error \cite{abdelkader2020vorocrust}. A vertex of $\bmodel$ incident to more than two sharp edges is defined as a \textit{sharp corner}. The undersampling caused by external feature edges and corners is a common problem in approximating the medial axis for CAD surfaces.  The approximated medial axis usually stops before touching the sharp edges and corners while the ground truth medial axis does pass through them. Our method, on the contrary, preserve external feature by sampling zero-radius medial spheres on sharp edges and corners. 
+
+
+% \subsubsection{Internal Feature}
+% \label{sec:features_internal}
+
+% Internal features characterize the structural clues for analyzing the medial axis of a 3D shape. Similar to Lin et al.~\shortcite{lin2020seg}, we classify internal features into two categories. \textit{(1) Non-manifoldness} where the medial mesh has, \ie, three sheets meeting along a common seam of $T_3$ spheres or three seams meeting in a junction $T_4$ sphere.  \textit{(2) Change of dimensionality} where the medial mesh transits from, \ie, sheet of $T_2$ spheres to curve of $T_2^{\infty}$ in Fig.~\ref{fig:medial_types} cylinder's medial axis. 

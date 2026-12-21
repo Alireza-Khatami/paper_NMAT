@@ -1,0 +1,191 @@
+
+
+\section{The Computational Pipeline}
+\label{sec:computational_pipeline}
+
+Our medial mesh computational pipeline consists of four major steps. Given a closed, manifold triangular mesh with sharp features pre-detected, the first step (Sec.~\ref{sec:initial}) is to initialize the medial spheres. This includes placing sphere candidates on both non-feature and feature regions. The sphere candidates on non-feature regions are inner Voronoi balls generated with Delaunay Triangulation of surface samples. Special attention needs to be paid on initializing spheres tangential to concave sharp edges. The second step (Sec.~\ref{sec:update}) updates those inner sphere candidates as close as possible to their ground-truth positions and radii using our sphere updating strategy. Then in the third step (Sec.~\ref{sec:init_mm}) we construct an initial medial mesh from these updated sphere candidates using the restricted regular triangulation (RRT) which is dual to RPD. Initial internal features could be detected through our seam tracing algorithm. In the fourth step (Sec.~\ref{sec:refine}), the initial medial mesh is further refined through our internal feature preservation strategy and a thinning process to pursue the thinness property of medial mesh.
+Fig.~\ref{fig:overview} shows an illustration of our computational pipeline.
+
+
+
+\subsection{Medial Sphere Initialization}
+\label{sec:initial}
+
+% \noindent \textbf{Non-feature Spheres}: 
+\paragraph{Non-feature Spheres:} Our method starts with the generation of inner sphere candidates in those non-feature regions. A well-known technique is to use Voronoi balls (see Sec.~\ref{sec:pre_RPD}) inside the shape $\model$ generated from some sampling points $\sample$ on the boundary surface $\bmodel$, and use the fast winding number \cite{Barill:FW:2018} to keep only those inner Voronoi balls.
+%For a closed, manifold triangle mesh as input, we compute the Voronoi balls of a set of points $\sample$ sampled on $\bmodel$, and filter inner Voronoi balls using the the fast winding number \cite{Barill:FW:2018}. Note that each Voronoi ball is a maximal empty ball with respect to sample points on surface $\bmodel$, it is a descent approximation of medial spheres due to the analogy to the maximal empty balls in the definition of the medial axis. In our method, only inner medial spheres are used for further construction.
+Our assumption about the density of sample set $\sample$ around smooth regions follows Amenta et al.'s work \shortcite{amenta2001power}. We use the local feature size function $\lfs: \bmodel \rightarrow \rspace$ defined as the minimum Euclidean distance from a sample $\mathbf{x} \in \bmodel$ to the medial axis $\ma$. A sample set $\sample$ is an \textit{r-sample} if any sample $\mathbf{x} \in \sample$ has a neighboring sample within its $r\lfs$ distance. Similar to existing Voronoi-based algorithms \cite{amenta2001power,dey2002approximate}, we require $r \leq 0.6$ for sufficiently approximating $\bmodel$ so that the generated Voronoi diagram can capture key information about shapes. Since the LFS around the convex sharp edges and corners are converging to zero, we stop the surface sampling that are within an $\eta$ distance to these convex external features, where $\eta$ is a distance threshold to avoid the density explosion to infinity around these external features.
+
+%For non-smooth regions, the \textit{r-sample} based density converge to infinity as approaching to non-smoothness. 
+% \textbf{Zero-radius Feature Spheres}: 
+\paragraph{Zero-radius Feature Spheres:}
+To avoid dealing with infinity density around convex sharp features, we apply an adaptive medial re-sampling strategy. We first sample zero-radius medial spheres on those pre-detected convex sharp edges and corners, with the initial density same as its nearby surface samples that are $\eta$-distance away. 
+After all those non-feature medial spheres are updated in the second step (Sec.~\ref{sec:update}), we might insert new zero-radius spheres to preserve the external feature. Specifically, for every non-feature medial sphere $\msphere_x$ whose RPC is neighbor to those of zero-radius spheres on external features, we recursively check and add new zero-radius feature sphere if $\msphere_x$ breaks the connection of external features. Please refer to Sec.~\ref{sec:extf_add_se} in more detail. Note that in this first step we only add zero-radius feature spheres using the initial density, while adaptive sphere insertion is recalled once the neighboring non-feature medial spheres are updated in the second step. Similarly, simply sampling zero-radius medial spheres on sharp corners is not enough for keeping the connectivity of medial axis. To preserve corner feature, we analyze the structure around corners and sample new medial spheres nearby to complete the medial structure. Please refer to Sec.~\ref{sec:extf_add_corner} for detailed explanation.
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figs/methods/init/sphere_init.pdf}
+    \caption{Left: The \textit{sphere-shrinking} algorithm \cite{ma20123d} on concave regions in 2D. Right: Medial sphere initialization around concave region in 2D. For every pin-point $\tanpoint$ sampled on concave sharp edge, we sample new normal $\tannormal_{\tanpoint}$ between two normals $\tannormal_A$ and $\tannormal_B$ of planes adjacent to the concave edge, and initialize medial spheres using the sphere-shrinking algorithm. The denser the sampled pairs of $\{\tanpoint,\tannormal_{\tanpoint}\}$, the smoother the final medial mesh around the concave edge we can get.}
+    \label{fig:sphere_init}
+\end{figure}
+
+% \textbf{Spheres Tangential to Concave Sharp Features}: 
+\paragraph{Spheres Tangential to Concave Sharp Features:}
+Even though concave sharp edges are not external features, a sharp change of surface normals around them leads to a smooth transition on medial axis (see Fig.~\ref{fig:sphere_init} (b)), which requires dense samples of medial spheres around them. Since all concave sharp edges are pre-detected, we can sample dense medial spheres using \textit{sphere-shrinking} algorithm \cite{ma20123d}. 
+%This algorithm is simple, robust and perfectly fit medial spheres with two tangent points, which are on sheets of the medial axis and most commonly seen. 
+We briefly introduce the algorithm as shown in Fig.~\ref{fig:sphere_init} (a). For each pin-point $\tanpoint$ with corresponding normal $\tannormal_{\tanpoint}$, a sphere $\msphere^0$ with large radius $r^0$ and center $\mcenter^0 = \tanpoint - r^0 \tannormal_{\tanpoint}$ is initialized. This large sphere is then iteratively shrunk to approximate the medial sphere with two tangent points. For each iteration $t+1$, a new sphere $\msphere^{t+1}$ is found by performing a nearest point query from $\mcenter^t$ to the surface $\bmodel$ excluding point $\tanpoint$. The resulting nearest point $\mathbf{q}^{t+1}$ together with $\tanpoint$ is then used to compute the new sphere $\msphere^{t+1}$. The iteration stops when the sphere $\msphere^{t+1}$ is tangential on these two points and there is no other surface points closer to the sphere center. Our sampling strategy on concave sharp edges works as follows (see Fig.~\ref{fig:sphere_init} (b) for a 2D illustration): for each pre-detected concave edge $\ccl$, we sample pin-points $\tanpoint$ densely on $\ccl$ and sample multiple normals $\tannormal_{\tanpoint}$ in between two normals $\mathbf{n}_A$ and $\mathbf{n}_B$ of adjacent planes of the concave edge $\ccl$. For each pair of ($\tanpoint$, $\tannormal_{\tanpoint}$), we initialize a sphere that is large enough and then apply sphere-shrinking algorithm. The sphere-shrinking algorithm is guaranteed to converge \cite{ma20123d} and it typically converges within a couple of iterations. It perfectly fits medial spheres with two tangential points, which are of types $T_2$ or $T_2^{c}$ on sheets of the medial axis.
+
+
+After the sphere initialization, however, inner Voronoi balls initialized for smooth regions are circumscribed over the surface sampling points in nature, making themselves often protrude the surface $\bmodel$. Moreover, Voronoi-based generation in $\rspace^3$ is notorious for containing a large amount of Voronoi balls called \emph{spikes} that are very close to the surface and far from the medial axis \cite{amenta2001power}. Even though medial spheres sampled on pre-detected concave edges are already at their ideal position using the sphere-shrinking algorithm, the internal features of MAT such as seams and junctions may not be fully represented. This is because the sphere-shrinking algorithm cannot sample  spheres tangential to more than two surface points. Thus in the next step, these initial Voronoi spheres will be updated, and spikes will be removed. 
+%\red{and internal features will be further refined to make sure they are preserved}.
+
+
+\subsection{Medial Sphere Update}
+\label{sec:update}
+
+Given the initial medial spheres estimated from inner Voronoi balls, we apply local operations to update their positions and radii as close as possible to the ground truth. Ideally we expect all medial spheres to be tangent to at least two points on surface $\bmodel$ without protrusion. 
+
+For inner Voronoi balls initialized with two tangent points, \ie type $T_2$ or $T_2^{c}$ on medial sheets, we use sphere-shrinking algorithm \cite{ma20123d} as described above to update them. Although this algorithm is highly efficient, it cannot handle spheres with more than two tangent points, \ie $T_3$ and $T_3^{c}$ on medial seams, or $T_4$ and $T_4^{c}$ on medial junctions. The problem is more challenging than the case of two tangent points, because it is very difficult to find an exact pin-point on either the seam or junction to determine the sphere. In this paper we formulate the updating algorithm for spheres with any number of tangent points as a continuous optimization problem, and name it as \emph{multi-tangent sphere optimization} algorithm. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/methods/update/sphere_update_energy.pdf}
+    \caption{Illustration of energy terms for our multi-tangent sphere optimization. Left: Energy term $\energy_k$ as the sum of $\energy_{ka}$ and $\energy_{kb}$ when the tangential point $\tanpoint_k$ is on a plane $\tanpl_k$. Right: energy term $\energy_k$ when the tangential point $\tanpoint_k$ is on a concave sharp edge $\ccl_k$.}
+    \label{fig:sphere_update}
+\end{figure}
+
+Our multi-tangent sphere optimization is inspired by the property of surface RPC. Each $CC$ of sphere $\msphere$ defines at least one tangent plane or tangent concave edge of $\msphere$ with their tangential points $\tanpoint_k$ and normals $\tannormal_k$, where $k$ is the index of all tangential points belonging to $\msphere$. In this problem, not only the sphere $\msphere=(\mcenter,r)$ needs to be solved, but also the exact positions and normals ($\tanpoint_k$, $\tannormal_k$) of all tangential points are unknown.
+We define the following quadratic energy for our multi-tangent sphere optimization: 
+\begin{equation}
+\begin{split}
+     &\energy(\mcenter,r,\{\tanpoint_k, \tannormal_k\}_{k=1}^{N}) = \sum_{k=1}^{N}  \energy_k, \\
+    &\energy_k = || \mcenter + r \tannormal_k - \tanpoint_k ||^2.
+\label{eq:energy}
+\end{split}
+\end{equation}
+Here $N$ is the total number of tangential points for this sphere, and $\energy_k$ is the energy term defined using the tangent pair ($\tanpoint_k$, $\tannormal_k$). Note that tangential point $\tanpoint_k$ can be either on a plane (Fig.~\ref{fig:sphere_update} (a)) or on a concave sharp edge (Fig.~\ref{fig:sphere_update} (b)). We define $\energy_k$ as the squared Euclidean distance from $\tanpoint_k$ to the expected point of tangency on sphere. This energy is zero when the sphere is exactly tangential to the surface at point $\tanpoint_k$.
+
+As shown in Fig.~\ref{fig:sphere_update} (a), we can split the energy term $\energy_k$ as the sum of two sub-terms $\energy_{ka}$ and $\energy_{kb}$: 
+\begin{equation}
+\begin{split}
+\energy_{kb} &= || (\tanpoint_k - \mcenter)^{\top} \tannormal_k  - r||^2, \\
+\energy_{ka} &= \energy_{k} - \energy_{kb}.
+\end{split}
+\end{equation}
+Intuitively $\energy_{kb}$ is the squared distance from sphere $\msphere$ to plane $\tanpl_k$ along the direction of normal $\tannormal_k$, and $\energy_{ka}$ is the squared distance on the plane. We modify the energy in Eq.~\eqref{eq:energy} by incorporating two weights $\lambda_a$ and $\lambda_b$ to balance the significance of these two sub-terms:
+\begin{equation}
+     \energy(\mcenter,r,\{\tanpoint_k, \tannormal_k\}_{k=1}^{N}) = \sum_{k=1}^{N}  \lambda_a\energy_{ka}+\lambda_b\energy_{kb}.
+\label{eq:energy_updated}
+\end{equation}
+Inspired by the classic iterative closest point (ICP) algorithm~\cite{CHEN1992ICP}, giving a higher weight $\lambda_b$ to the tangential squared distance $\energy_{kb}$ could potentially speed up the convergence of optimization. We use $\lambda_a = 0.01$ and $\lambda_b = 1$ in all of our experiments.
+
+If $\tanpoint_k$ is on a smooth surface region (Fig.~\ref{fig:sphere_update} (a)), then its normal $\tannormal_k$ is fully determined by its position. If $\tanpoint_k$ is on a concave sharp edge $\ccl_k$ (Fig.~\ref{fig:sphere_update} (b)), then $\tannormal_k$ can be any direction in between two normals $\mathbf{n}_A$ and $\mathbf{n}_B$ of adjacent planes of the concave edge. These two normals give us a bound of possible directions that the medial sphere can be tangent to. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figs/methods/update/sphere_update_optimization.pdf}
+    \caption{Iterative two-stage optimization for medial spheres. (a) The sphere-updating stage which locks the aggregated tangent pairs ($\tanpoint_k$, $\tannormal_k$), $k=1...N$ and update the medial sphere $(\mcenter, r)$; (b) The tangent-updating stage that fix the previously updated medial sphere then update each tangent pair. Both stages optimize the same energy function in Eq. \eqref{eq:energy_updated}.}
+    \label{fig:sphere_update_optimization}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/methods/update/sphere_update_spline.pdf}
+    \caption{Convergence of the sphere updating optimization of Eq. \eqref{eq:energy_updated} through iterations (in log scale for better illustration). The error is measured as the squared distance from the sphere to the surface. We show the average errors collected from all models shown in Fig.~\ref{fig:more_rec} aggregated in two sphere types: $T_N$ and $T_N^c$, where $N > 2$. Note that $T_2$ and $T_2^c$ are not collected since we use sphere-shrinking algorithm \cite{ma20123d} in Sec.~\ref{sec:initial}}.
+    \vspace{-5pt}
+    \label{fig:sphere_update_spline}
+\end{figure}
+
+
+Since both the sphere $\msphere=(\mcenter,r)$ and the tangent pairs ($\tanpoint_k$, $\tannormal_k$), $k=1...N$ are to be determined, we design our multi-tangent sphere optimization algorithm as an iterative two-stage optimization process. For each new iteration $t+1$, we decompose the optimization into a \emph{sphere-updating stage} and a \emph{tangent-updating stage}:
+\begin{itemize}
+    \item During the sphere-updating stage (Fig.~\ref{fig:sphere_update_optimization} (a)), we fix all tangent pairs ($\tanpoint_k^{t}$, $\tannormal_k^{t}$), $k=1...N$ from the previous iteration $t$, and update the sphere ($\mcenter^{t+1}$, $r^{t+1}$) by minimizing the energy in Eq.~\eqref{eq:energy_updated}. Since the energy is a quadratic function of $\mcenter^{t+1}$ and $r^{t+1}$, they can be solved by a simple linear equation.
+    \item During the tangent-updating stage  (Fig.~\ref{fig:sphere_update_optimization} (b)), we lock the sphere ($\mcenter^{t+1}$, $r^{t+1}$) from the first stage and update all tangent pairs ($\tanpoint_k^{t+1}$,$\tannormal_k^{t+1}$), $k=1...N$. If $\tanpoint_k^{t}$ is on a plane $\tanpl_k$ of the surface, we search the $\numneighbors$-ring neighboring surface triangles around $\tanpoint_k^{t}$ ($\numneighbors=2$ in our experiments), and find a point within these triangles that minimizes the quadratic energy $\energy$ as the new tangent point. As each triangle has a fixed normal, searching inside a triangle is equivalent to solving a linear system of barycentric coordinates. If $\tanpoint_k^{t}$ is on a concave sharp edge $\ccl_k$, the optimal tangent point $\tanpoint_k^{t+1}$ is simply the projection of the sphere center $\mcenter^{t+1}$ onto the concave sharp edge, and the optimal normal $\tannormal_k^{t+1}$ is the normalized direction of $\tanpoint_k^{t+1}-\mcenter^{t+1}$. Note that $\tannormal_k^{t+1}$ will be clamped to boundary normal once out of range of $\mathbf{n}_A$ and $\mathbf{n}_B$.
+\end{itemize}
+
+Since both stages decrease the quadratic energy $\energy$ in Eq.~\eqref{eq:energy_updated}, the optimization is converging through iterations. We visualize the convergence of our iterative optimization scheme in Fig.~\ref{fig:sphere_update_spline}. Note that the iteration process does not require a re-calculation of RPD. All inner Voronoi balls will be updated iteratively until their energy functions $E$ are smaller than a threshold $\epsilon$ ($10^{-4}$ in our experiment). A converging energy larger than $\epsilon$ indicates that such a sphere does not exist to be tangential to the set of given planes and/or concave edges, and it will be removed consequently. 
+% \red{To avoid over-running, similar to the \textit{sphere-shrinking} algorithm \cite{ma20123d}, the iteration would stop if it exceeds a limit ($30$ in our experiment).} 
+This energy-checking will become very useful in our sphere-insertion operations, \eg for external corner preservation described in Sec.~\ref{sec:extf_add_corner}. 
+
+
+\begin{wrapfigure}{r}{0.1\textwidth}
+  \centering
+  \vspace{-5pt}
+  \begin{center}
+    \includegraphics[width=0.1\textwidth]{figs/methods/update/spikes.jpeg}
+  \end{center}
+  \vspace{-5pt}
+\end{wrapfigure}
+It is worth noting that spheres of type $T_1$ are normally \textit{spikes}, because they only touch one side of the surface and has only one tangent point and normal (see the right inset figure). Even though our method is not specifically designed for pruning spikes, a by-product of our computed RPC is to robustly detect this type of medial spheres and remove them.
+
+
+\subsection{Medial Mesh Initialization}
+\label{sec:init_mm}
+
+After the sphere update, there are some non-feature spheres that break the connectivity of nearby external features (details in Sec.~\ref{sec:extf_add_se}). We will re-sample zero-radius feature spheres in those cases. Once all spheres (including zero-radius spheres and update inner Voronoi balls) are at their ideal positions (Fig.~\ref{fig:overview} (c)), we build their connectivity to form a structured medial mesh. Our topological connection method is inspired by the \textit{power shape} \cite{amenta2001powerjournal} which is a subset of the \textit{regular triangulation} (RT) dual to the \textit{power diagram} (PD). To construct the medial mesh $\mmesh$, we compute the \textit{restricted regular triangulation} (RRT), by selecting a subset of simplices in RT, whose dual elements in PD have non-empty intersections with the input shape $\model$. Specifically, we check the RT simplicies in the order of tetrahedra, triangles, and edges: 
+\begin{itemize}
+    \item The dual of an RT tetrahedron is a vertex in PD. If this dual vertex is inside the shape $\model$, then we keep this tetrahedron together with all of its triangles and edges in the medial mesh.
+    \item If the dual vertex of the RT tetrahedron is outside the shape, then we check all of its four triangles. The dual of an RT triangle is an edge segment in PD. If this dual edge segment has any intersection with the shape $\model$, then we keep this triangle together with all of its edges in the medial mesh.
+    \item If the dual edge segment of the RT triangle is outside the shape, then we check all of its three edges. The dual of an RT edge is a polygonal face in PD. If there is any intersection between the dual polygonal face with the shape $\model$, then we keep this RT edge in the medial mesh. 
+\end{itemize}
+Note that in this process we only need to compute RT as dual of PD and compute its restriction to the shape $\model$ by checking the intersection between its dual edge segment or polygon with input surface $\bmodel$. In this way we do not need to compute the volumetric RPD which requires a tetrahedralization of the input shape $\model$ and the cutting of those tetrahedra with PD. It is worth mentioning that, similar to power shape~\cite{amenta2001powerjournal}, our initial medial mesh $\mmesh$ generally contains some flat but solid tetrahedra. However, the medial axis of a three-dimensional shape $\model$ should be a collection of two-dimensional sheets, \ie they should be \emph{thin} without any solids. All these tetrahedra in the initial medial mesh will be pruned in our thinning process in the fourth step (Sec.~\ref{sec:refine}).
+
+
+Once the initial medial mesh is constructed, we can trace the internal features using a seam tracing algorithm similar to Culver et al.'s method~\shortcite{culver2004exact}. 
+We first classify initial medial spheres based on their CCs and tangent points, and identify those medial spheres on seams (\ie type $T_3$ or $T_3^{c}$). Our seam tracing algorithm starts from any seam sphere and expand to its adjacent feature spheres. The detailed seam tracing algorithm is provided as Alg.~1 in Supplementary Material.
+% Alg.~\ref{alg:seam_tracing} in Appendix~\ref{sec:app_algo}.
+In this way we can detect an initial set of internal features (Fig.~\ref{fig:overview} (c) red lines) which should be further refined in the next step.
+
+\subsection{Medial Mesh Refinement}
+\label{sec:refine}
+
+The initialized and updated spheres in the first two steps cannot guarantee there are sufficient spheres sampled on the internal features, such as seams and junctions.
+%After the sphere update operation described in Sec.~\ref{sec:update}, most sheet parts (\ie type $T_2$), external features (\ie type $T_1^2$), and some internal features (\ie type $T_3$) of the medial axis are preserved in our initial medial mesh (see Fig.~\ref{fig:overview} (d)). Due to lack of medial spheres on seam or junctions, however, internal features need to be further refined. 
+This deficiency usually happens in local regions where an ill-posed connection is caused by two medial spheres that lie on two different medial sheets (see Fig.~\ref{fig:mm_refine}). We first detect these connections under the help of their RPCs, then sample new internal feature spheres using the tangential surface contact points aggregated from two ill-connected spheres. Sec.~\ref{sec:intf_add} explains this refinement in detail. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/methods/refine/mm_refine.jpeg}
+    \caption{Left: Ill-posed connection (blue line) of two $T_2$ spheres on two different medial sheets. Middle: A new feature sphere of type $T_3$ is inserted to preserve the internal feature. Right: The internal feature (red line) preserved after our refinement strategy.}
+    \label{fig:mm_refine}
+%    \vspace{-10pt}
+\end{figure}
+
+
+The initial medial mesh still contains some flat but solid tetrahedrons as mentioned above. We adapt the thinning algorithm proposed by Liu et al.~\shortcite{liu2010simple} that prunes \textit{simple pairs} of simplices in the medial mesh. A \emph{simple pair} ($x$, $y$) is a pair of simplices such that $y$ is on the boundary of $x$ and there is no other cell in the complex with $y$ on its boundary. Fig.~\ref{fig:refine_thinning_tet} (a) shows a single tetrahedron $t$ in medial mesh as an example, where the tet-face pair ($t$, $f$) is a simple pair, but the face-edge pair ($f$, $e$) is not. It is shown by Ju et al.~\shortcite{ju2007editing} that removing a simple pair does not change the topology even when multiple simple pairs are removed together. This thinning is a pure topological operation that can help us remove tetrahedra from the medial mesh. However, to remove a simple tet-face pair, there could be multiple potential choices. The different order of such removal operation will result in different geometry of the medial mesh, even though their topologies are equivalent. When deciding which simple pair to remove given multiple choices, we shall introduce a quantitative measure for ranking those tetrahedral faces, so that the faces that are less important are prioritized over others to be removed first.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figs/methods/refine/thinning_rps.pdf}
+    \caption{Illustration of \textit{restricted power segment} (RPS). (a) Given a medial face of three medial spheres $\msphere_i$, $\msphere_j$ and $\msphere_w$, and (b) their \textit{restricted power cells} (RPCs), its RPS is shown as the green dotted segment $\rps_{ijw}$.}
+    \label{fig:refine_thinning_rps}
+%    \vspace{-10pt}
+\end{figure}
+
+Consider a medial face $f_{ijw}$ connecting three medial spheres $\msphere_i$, $\msphere_j$ and $\msphere_w$ (see Fig.~\ref{fig:refine_thinning_rps}). Since $f_{ijw}$ is a triangle of RT, its dual $\powerseg_{ijw}$ is a line segment of PD. We define the intersection of $\powerseg_{ijw}$ with the shape $\model$ as the \textit{restricted power segment} (RPS) $\rps_{ijw}$:
+\begin{equation}
+    \rps_{ijw} = \powerseg_{ijw} \cap \model.
+\end{equation}
+It is worth mentioning that the endpoints of an RPS can be either on the surface $\bmodel$ or inside $\model$. This is because its endpoint could be a dual vertex of an RT tetrahedron, which could be potentially  inside $\model$ (as mentioned in Sec.~\ref{sec:init_mm}).
+
+For medial face $f_{ijw}$, its dual RPS $\rps_{ijw}$ must be perpendicular to the triangle face created by three medial sphere centers ($\mcenter_i$, $\mcenter_j$, $\mcenter_w$). For a local region of medial mesh that is ``thin'', the length of $\rps_{ijw}$ approximates the local thickness of shape, see Fig.~\ref{fig:refine_thinning_rps} the segment in green. Therefore, we defines the importance factor $\alpha_{ijw}$ of a given medial face $f_{ijw}$ as the ratio of the length of $\rps_{ijw}$ over the average diameter of three medial spheres.
+
+For a local medial mesh region that has a flat tetrahedron, every triangle $f_{ijw}$ of the tetrahedron has a dual RPS. We rank these medial triangles by their importance factors $\alpha_{ijw}$ in ascending order. Fig.~\ref{fig:refine_thinning_tet} (b) shows a 2D example where there is a medial triangle (instead of a tetrahedron in 3D) in the neighborhood of a concave sharp feature. The 2D medial triangle ($\msphere_A$, $\msphere_B$, $\msphere_C$) exists when the undesirable edge ($\mcenter_A$, $\mcenter_C$) exists, which means its dual RPS $\rps_{AC}$ exists. In fact, $\rps_{AC}$ degenerates to a point $p$ near the concave sharp feature, making its importance factor $\alpha_{AC}$ to be close to zero. The reason for this degeneracy is because all three spheres pass through the concave sharp feature, making the two RPC of spheres $\msphere_A$ and $\msphere_C$ to be adjacent at the concave point $p$. The other two RPS $\rps_{AB}$ and $\rps_{BC}$ are shown as green and red dotted segments, respectively. Their importance factors $\alpha_{AB}$ and $\alpha_{BC}$ are both close to one. Apparently medial edges $\mcenter_A \mcenter_B$ and $\mcenter_B \mcenter_C$ are more important than edge $\mcenter_A \mcenter_C$ after ranking their dual RPS with their importance factors. 
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figs/methods/refine/thinning_tet.pdf}
+    \caption{Illustration of some tetrahedron in 3D medial mesh as a 3-dimensional cell of (a), and in 2D as a 2-dimensional cell of (b).}
+    \label{fig:refine_thinning_tet}
+\end{figure}
+
+Our \emph{geometry-guided thinning} algorithm starts from raking all  triangles of any tetrahedron in the medial mesh using their importance factors. Then we remove tet-face simple pairs with least importance in each iteration until all tetrahedra are pruned. After removing all tet-face simple pairs, we continue pruning those face-edge simple pairs that belong to the original tetrahedra. To avoid over-pruning 
+for models whose medial mesh boundaries are not external features, we use a target important factor $\sigma$ as a stop sign so that the face-edge pair will be not deleted when the importance factor of the current face is beyond this target. Note that $\sigma$ will only impact the pruning of face-edge pairs but not tet-face pairs, the choice of $\sigma$ is discussed in Sec.~\ref{sec:abl_study}.
+% Note that $\sigma$ will not impact the pruning of tet-face pairs and we set $\sigma=0.3$ in our experiment.
+This pruning operation results in a 3D medial mesh that is ``thin'' with no three dimensional cells, and at the same time, maintains high-quality geometry of the medial mesh. We provide the detailed algorithm as 
+% Alg.~\ref{alg:thinning} in Appendix~\ref{sec:app_algo}
+Alg.~2 in Supplementary Material, and an ablation study result in Sec.~\ref{sec:abl_study}.
+
+% until no face-edge simple pairs can be found. 

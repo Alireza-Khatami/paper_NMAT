@@ -1,0 +1,30 @@
+\section{Limitations and future work}
+\label{sec:limitations}
+% \begin{figure}[h]
+% \center
+%   \includegraphics[width=\linewidth]{figs/limitations/thin_hole.jpeg}  
+%   \caption{\red{Examples of failure cases. Our current feature preserving strategy cannot handle thin models (b) or models with sharp features, marked in black of (a) middle, that are too close to each other.}}
+%   \label{fig:thin_hole}
+% \end{figure}
+
+% \red{In this section, we discuss the limitation of our method. First, our feature-preserving strategy does not work well on models that are very thin, or models contains multiple sharp edges that are close to each other (see Fig.~\ref{fig:thin_hole}). When sharp edges are close to each other, both external features and internal features fail to be preserved as medial spheres are too small to be inserted.}
+
+It should be noted that our current approach does not guarantee topological preservation for the generated medial mesh w.r.t. the input model, as evidenced from Tab.~1 of Supplementary Material that there are still $19/73$ models having incorrect Euler characteristics. 
+We need to investigate the necessary and sufficient conditions for topological equivalence under the RPD framework, and come up with some delicate mechanism to preserve the topology of the generated medial mesh. We will leave these topological investigations as our future work.
+%Although our experimental results show some evidences for the potential correctness of these topological and geometric intuitions, as majority of models ($55/73$) in Tab.~1 Supplementary Material shows correct Euler characteristics, there are still some models whose Euler characteristic deviates from ground truth ($19/73$ in Tab.~1). 
+
+In addition to the topological preservation issue mentioned above, in this paper we only give experimental evidences but not theoretical proof of correctness for the proposed algorithms, which include: (1) the capability of RPC-based refinement in guaranteeing the topological correctness of internal features; (2) the topological correctness of corner feature preservation; (3) the geometric relationship between different choices of sphere connections (\ie medial triangles) and their RPS used in our geometry-guided thinning algorithm. 
+More rigorous theoretical guarantees and limitations are needed to be explored in the future.
+
+% \red{Although our experimental results show some evidences for the potential correctness of these topological and geometric intuitions, there are still some models whose Euler characteristic deviates from ground truth (refer to Tab.~1 Supplementary Material). More rigorous theoretical guarantees and limitations are needed to explore in the future}
+
+% \red{Although the experimental results in this paper show some evidences for the potential correctness of these topological and geometric intuitions, more rigorous theoretical guarantees are needed to explore in the future.}
+% \blue{TODO: Although the experimental results in this paper show strong evidences for the correctness of these topological and geometric intuitions, more rigorous theoretical researches are needed to explore their potential limitations in the future.}
+
+In addition, the preservation of external features can be effectively evaluated using reconstruction error, however, the same is not obvious for internal features. Moderate errors can be well hidden by the neighboring medial spheres when it comes to shape reconstruction. In our future work, we will consider evaluating the internal features on top of many hex-meshing applications which explicitly rely on internal features to perform solid-meshing of CAD models \cite{sampl2000semi} \cite{quadros2004laytracks}.
+
+
+\section{Conclusion}
+
+In this paper, we present a novel RPD-based framework for computing the medial axis transform of 3D shapes with preservation of both external and internal medial features. The method is based on the observation that the surface RPC of each medial sphere indicates the set of connected components (CCs) that the sphere has tangential contacts with. Each sphere's CCs can not only be used to update the spheres to their ground truth position and radius, but also tell the information about whether this sphere is on a medial sheet, a seam, or a junction. Such  information can be further used to check if the internal or external features are broken in the generated medial mesh, and guide the sphere sampling to preserve those features. Experimental evidences show that our method generates medial meshes with high quality in preserving medial features, both externally and internally. In the future, we believe our RPD-based framework, as a general tool for encoding shapes with features, has potential to be applied to various applications such as shape segmentation~\cite{lin2020seg}, shape recognition~\cite{Hu2019MATNet}, and shape deformation~\cite{Lan2020MedialElastics}, etc.
+

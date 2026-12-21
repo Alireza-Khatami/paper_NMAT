@@ -1,0 +1,357 @@
+\begin{figure*}[]
+\vspace{10mm}
+\centering
+\begin{overpic}[width=\linewidth]{Figs/fig_mesh_comparison.png} 
+\put(6.2,-2){(a)}
+\put(18.7,-2){(b)}
+\put(31,-2){(c)}
+\put(43.7,-2){(d)}
+\put(56.2,-2){(e)}
+\put(68.2,-2){(f)}
+\put(80.7,-2){(g)}
+\put(92.7,-2){(h)}
+\end{overpic}
+\vspace{0mm}
+     \caption{Qualitative comparisons. (a-c) SAT. (d) MATFP. (e) QMAT. (f) QMAT+. (g) Coverage Axis. (h) Coverage Axis++.}
+\label{fig:sat}
+\end{figure*}
+\begin{figure*}[]
+\centering
+\includegraphics[width=0.945\textwidth]{Figs/PCgallery.png} 
+\vspace{-2mm}
+  \caption{A gallery of skeletonization results of point clouds using Coverage Axis++.}
+  \label{fig:pc_collection}
+\end{figure*}
+
+\section{Experimental Results}
+\label{sec:exp_res}
+We conduct extensive qualitative and quantitative evaluations of the proposed method to demonstrate its effectiveness comprehensively. All experiments are conducted on a computer with a 4.00 GHz Intel(R) Core(TM) i7-6700K CPU and 32 GB memory. The sizes of all the models are normalized to the $[0,1]$ range.  
+
+\begin{figure*}[]
+\centering
+\begin{overpic}[width=0.97\linewidth]{Figs/fig5_new.png} 
+\put(1.5,78){\rotatebox{90}{Point2Skeleton}}
+\put(1.5,64){\rotatebox{90}{DPC}}
+\put(1.5,41){\rotatebox{90}{Neural Skeleton}}
+\put(1.5,23){\rotatebox{90}{Coverage Axis}}
+\put(1.5,2.5){\rotatebox{90}{Coverage Axis++}}
+\end{overpic}
+\vspace{-1mm}
+    \caption{Comparison with existing shape skeletonization methods for point clouds.}
+\label{fig:pc}
+\vspace{-6mm}
+\end{figure*}
+
+Given the target skeletal point number, Coverage Axis++ only includes one hyperparameter: $\delta_r$ (Eq.~\ref{eq:catplus_dilation}). All the experimental results are generated using a consistent parameter setting, i.e., for all kinds of input, we always set $\delta_r = 0.02$.
+In experiments where we compare our method with Coverage Axis, we set the number of selected points $|V|$ for Coverage Axis++ to be equal to the number obtained from the SCP solution for the Coverage Axis. We provide additional analyses on parameters $\delta_r$ and $|V|$ in Sec.~\ref{sec:ablation_study}.
+
+
+As suggested by ~\cite{dou2022coverage}, we employ the two-sided Hausdorff distance (HD) to assess the consistency between the original and reconstructed surfaces. We use $\overrightarrow{\epsilon}$ for surface-to-reconstruction HD, $\overleftarrow{\epsilon}$ for reconstruction-to-surface HD, and $\overleftrightarrow{\epsilon}$ for two-sided HD. The reconstructed surfaces are obtained by interpolating medial balls based on skeleton connectivity, akin to~\cite{li2015q, dou2022coverage, wang2022restricted}. Errors are normalized by the diagonal length of the input model bounding box. In quantitative results, the best results for runtime and accuracy are indicated with blue and orange highlighting, respectively. A gallery of skeletonization results of mesh and point cloud inputs are shown in Fig.~\ref{fig:teaser} and Fig.~\ref{fig:pc_collection}, respectively.
+
+\subsection{Mesh Inputs}
+\subsubsection{Comparison with Coverage Axis}
+As Coverage Axis~\cite{dou2022coverage} can handle both mesh and point cloud inputs, we compared the proposed method with it on both two inputs. The quantitative results are summarized in Tab.~\ref{table:QMAT}. As can be observed, for both mesh and point cloud inputs, Coverage Axis++ requires less runtime while maintaining competitive accuracy on most shapes. \ZY{We observed that in specific cases, such as the Vase model, the Coverage Axis shows a speed advantage over our approach. This advantage is primarily attributed to the efficiency of its heuristic algorithm\footnote{\ZY{Mixed-integer linear programming in SciPy or MATLAB typically employs heuristics to search for integer-feasible solutions.}} for solving the Set Cover Problem (SCP). However, such instances are infrequent due to the theoretical computational complexity associated with SCP. When evaluating the overall performance,} our method significantly outperforms the Coverage Axis in terms of running time, where ours achieves $5.362\%$ reconstruction error in $2.9$s on average, whereas the Coverage Axis achieves $6.574\%$ reconstruction error in more than $236.1$s. The same advantage is also reflected in point cloud inputs. Actually, the runtime for Coverage Axis tends to be longer for shapes containing planar structures due to the complexity of the algorithm; See discussion in Appendix~D. The running times of the Coverage Axis are even longer when using more surface samples; See Appendix.~A. A qualitative comparison is provided in Fig.~\ref{fig:pc}.
+
+\begin{table*}
+\small
+\begin{center}
+\caption{Comparison of runtime and shape approximation error among Q-MAT, Q-MAT+, and Coverage Axis++ using mesh inputs.}
+\label{table:QMAT2}
+\vspace{-2mm}
+\resizebox{\textwidth}{!}{
+\setlength{\tabcolsep}{2.3mm}{
+\begin{tabular}{p{1.5cm}|p{0.8cm}<{\centering}|cccc|cccc|cccc}
+\hline
+\multirow{2}{*}{Model} & \multirow{2}{*}{\makecell[c]{$|V|$} }   &  \multicolumn{4}{c|}{Q-MAT} &\multicolumn{4}{c|}{Q-MAT+} & \multicolumn{4}{c}{Coverage Axis++}\\
+  &  &  \textbf{Time (s)} & $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ 
+    &\textbf{Time (s)} &  $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ 
+    &\textbf{Time (s)} &  $\overrightarrow{\epsilon}$ &  $\overleftarrow{\epsilon}$ &  $\overleftrightarrow{\epsilon}$ 
+    \\
+    \hline
+Armadillo & $82$ & $9.8$ & $2.736\%$ & $5.678\%$ &	$5.678\%$ & $13.2$ & $3.513\%$ & $5.321\%$ & $5.321\%$ & \toptime{$1.8$} & $3.615\%$ & $5.106\%$ & \topac{$5.106\%$} \\
+Bear & $49$  & $1.6$ & $3.133\%$ & $3.089\%$ & $\topac{3.133\%}$ & 2.2 & $3.480\%$ & $3.550\%$ & $3.550\%$ & \toptime{$1.0$} & $4.313\%$ & $4.572\%$ & $4.572\%$ \\
+Bird  &$83$  & $2.3$ & $2.361\%$	& $3.936\%$ & $3.936\%$ & 3.1 & $2.519\%$ & $4.034\%$ & $4.034\%$ &	\toptime{$2.3$} & $2.306\%$ & $2.560\%$ & \topac{$2.560\%$} \\ 
+Bunny &$73$  & $16.6$ & $3.474\%$ & $4.686\%$ & $4.686\%$ & 19.7 & $3.501\%$ & $3.762\%$ & \topac{$3.762\%$} &\toptime{ $1.5$} & $4.860\%$ & $5.771\%$	& $5.771\%$ \\
+Camel & $93$ & $2.8$ & $2.204\%$ & $2.468\%$ & $2.468\%$ & 4.1 & $2.047\%$ & $2.110\%$ & \topac{$2.110\%$}&\toptime{$2.5$} & $2.175\%$ & $5.556\%$ & $5.556\%$ \\
+Dinosaur & $66$  & $8.1$ & $1.930\%$ & $2.444\%$ & \topac{$2.444\%$} & 9.9 & $1.942\%$ & $3.408\%$ & $3.408\%$ & \toptime{$1.4$} & $2.308\%$ & $2.672\%$ & $2.672\%$ \\
+Dog	& $69$  & \toptime{$1.3$} & $2.299\%$ & $3.781\%$ & $3.781\%$& 1.7 & $2.173\%$ & $2.725\%$ & \topac{$2.725\%$} & $1.5$ & $3.353\%$ & $3.799\%$ &	$3.799\%$ \\ 
+Fandisk	 & $127$ & \toptime{$2.9$} &	$4.888\%$ & $5.840\%$ &	$5.840\%$ & 3.8 & $4.911\%$ & $5.920\%$ & $5.920\%$& $4.6$ &	$3.849\%$ & $4.067\%$ & \topac{$4.067\%$} \\
+Hand & $47$  & $21.9$ & $1.441\%$ & $1.087\%$ &\topac{$1.441\%$} & 25.5 & $2.173\%$ & $2.208\%$ & $2.208\%$& \toptime{$1.1$} & $1.974\%$ & $1.975\%$ & $1.975\%$ \\
+Horse  & $81$   & $22.9$ & $1.973\%$ & $3.683\%$ & $3.683\%$& 24.4 & $2.362\%$ & $3.853\%$ &  $3.853\%$ & \toptime{$1.9$} & $2.382\%$ & $2.658\%$ & \topac{$2.658\%$} \\
+Human & 46 &$1.6$ & $2.006\%$ & $2.155\%$ &$2.155\%$  & 2.1 & $1.545\%$ & $2.217\%$ & $2.217\%$ &	\toptime{$0.9$} & $2.062\%$ &	$2.105\%$ & \topac{$2.105\%$} \\
+Neptune & $53$ & $5.0$ & $2.379\%$ & $11.372\%$ & $11.372\%$& 7.2 & $4.229\%$ & $7.146\%$ & \topac{$7.146\%$} &\toptime{$1.2$} & $3.227\%$ & $9.989\%$ & $9.989\%$ \\
+Seahorse & $60$  &$7.6$ & $1.908\%$ & $4.731\%$ & $4.731\%$ & 8.9 & $1.806\%$ & $4.557\%$ & \topac{$4.557\%$}& \toptime{$1.4$} & $2.296\%$ & $5.168\%$ & $5.168\%$ \\
+Vase & $118$  & $6.2$ & $2.826\%$ & $4.839\%$ & $4.839\%$ & 8.0 & $3.038\%$ & $3.893\%$ & $3.893\%$ & \toptime{$3.3$} & $3.575\%$ & $3.875\%$ & \topac{$3.875\%$} \\
+\hline
+\end{tabular}}
+}
+\end{center}
+\vspace{-2mm}
+\end{table*}
+
+
+\subsubsection{Comparison with MATFP} 
+We further compare our method with the recent work MATFP~\cite{wang2022computing}. MATFP aims to compute MAT with feature preservation, and it only takes watertight mesh input.  Besides, similar to the Coverage Axis, the user cannot explicitly specify the final number of skeletal points. As shown in Fig.~\ref{fig:sat}, we find MATFP typically yields results with redundant points. In comparison, Coverage Axis++ produces more compact results while using less computation time (13.11s v.s. ours 2.61s). Since MATFP is a multi-stage approach, we detail the running time of each stage in Appendix~B.
+
+\subsubsection{Comparison with Q-MAT and Q-MAT+} 
+We compare our method with two representative methods for MAT computation given the mesh inputs: Q-MAT~\cite{li2015q} and its variant Q-MAT+~\cite{pan2019q}. Both two methods take watertight meshes as inputs and cannot handle point clouds or polygon soups. Tab.~\ref{table:QMAT2} shows that Coverage Axis++ performs comparably or superior to Q-MAT and Q-MAT+ in terms of reconstruction accuracy and running time. Note that both Q-MAT and Q-MAT+ require a watertight mesh for Voronoi initialization, while our method supports \textit{randomly} generated candidate points inside the volume.
+
+
+
+
+\subsubsection{Comparison with SAT} 
+SAT~\cite{miklos2010discrete} encounters a major drawback as it tends to favor a dense representation with numerous vertices, hindering the generation of a simple and compact skeleton of the given shape. Note SAT only excels specifically with watertight surface meshes. We test with different scaling factors, $\alpha = 1.1$, $1.5$, and $2.0$, revealing that with a smaller $\alpha$, SAT achieves high accuracy but results in a representation with a large number of vertices (Fig.\ref{fig:sat}(a-c)). Using a larger $\alpha$ for higher abstraction compromises shape structure and introduces significant approximation errors. As a comparison, Coverage Axis++ achieves a balance between fidelity, efficiency, and compression abilities.
+
+\subsection{Point Cloud Inputs}
+\subsubsection{Comparison with Neural Skeleton} 
+We compare Coverage Axis++ with Neural Skeleton~\cite{clemot2023neural} given the point cloud inputs. Neural Skeleton first trains a 
+SDF w.r.t. the input point cloud, then samples uniform surface points and skeletal points from the implicit field. Finally, the skeleton mesh is recovered using a cover-set formulation~\cite{dou2022coverage} solved as a Mixed-Integer Linear Program. The implicit field improves the robustness of the Neural Skeleton in handling challenging inputs. As shown in Tab.~\ref{table:pc}, our method produces results with higher accuracy. Moreover, the average running time of Coverage Axis++ and NeuralSkeleton is \textit{1.63}s v.s. \textit{59.27}s. The detailed runtime statistics of Neural Skeleton are given in Appendix~B. Note that the Neural Skeleton does not support specifications for the number of skeletal points.
+
+\subsubsection{Comparison with Point2Skeleton}
+Compared with Point2Skeleton~\cite{lin2021point2skeleton}, a learning-based skeletonization method for point clouds, our approach exhibits better performance. 
+As shown in  Fig.~\ref{fig:pc} and Tab.~\ref{table:pc}, Point2Skeleton, trained on a large dataset~ShapeNet~\cite{chang2015shapenet}, falls short on shapes unseen during training and struggles with higher topology complexity. However, our method demonstrates robustness, generating high-quality skeletal representations with accurate geometries and faithful structures across diverse shapes.
+
+\subsubsection{Comparison with Deep Point Consolidation}  
+As shown in Fig.~\ref{fig:pc} and Tab.~\ref{table:pc}, Deep Point Consolidation (DPC)~\cite{wu2015deep} can only produce unstructured inner points without connections and the reconstruction results exhibit large errors.  Even worse, the reconstructed topologies by DPC are usually inconsistent with the original input. In contrast, our reconstruction results reach better approximation accuracy with respect to the original geometry using fewer skeletal points. 
+
+\begin{table}[t]
+\small
+\begin{center}
+\caption{Comparison on shape approximation errors among Point2Skeleton (P2S), Deep Point Consolidation (DPC), Neural Skeleton, Coverage Axis and Coverage Axis++.}
+\label{table:pc}
+\vspace{-2mm}
+\resizebox{0.485\textwidth}{!}{
+\begin{tabular}{p{1.18cm}|cc|cc|cc|cc|cc}
+\hline
+\multirow{2}{*}{Model}  &  \multicolumn{2}{c|}{P2S} &\multicolumn{2}{c|}{DPC} & \multicolumn{2}{c|}{Neural Skeleton} & \multicolumn{2}{c|}{Coverage Axis}  & \multicolumn{2}{c}{Coverage Axis++}\\
+ & $|V|$ &  $\overleftrightarrow{\epsilon}$ 
+  & $|V|$ &  $\overleftrightarrow{\epsilon}$ & $|V|$ &   $\overleftrightarrow{\epsilon}$ & $|V|$ &  $\overleftrightarrow{\epsilon}$ & $|V|$ &  $\overleftrightarrow{\epsilon}$\\
+    \hline
+Ant-2  & $100$ & $ 16.412\%$ & $ 1194$ & $ 8.863 \%$& 54 & $3.993\%$ & $58$ & $ 2.350\%$  & $58$ & $ \topac{2.113\%}$ \\ 
+Bottle  & $100$ & $2.955\%$ & $1194$ &$ 2.752\%$ & 13 & \topac{$2.390\%$} & $14$ & $  2.956\%$ & $14$ & $2.599\%$\\
+Chair-2 & $100$ & $6.552\%$ & $1194$ & $ 4.807\%$ & 134 & $3.651\%$ & $ 89$ & $ \topac{2.890\%}$ & $89$ & $3.012\%$\\
+Dog  & $100$ & $6.047\%$ & $ 1194$ & $ 5.237 \%$ & 42 & $3.074\%$ & $49$ & $ \topac{2.174\%}$ & $49$ & $2.306\%$\\
+Dolphin &$100$ & $5.925\%$ & $ 1194$ & $ 7.916 \%$& 36 &$3.269\%$ & $ 49$ & $ 1.971\%$ & $49$ & $\topac{1.876\%}$\\
+Fertility & $100$ & $8.162\%$ & $ 1194 $ & $ 4.226 \%$ & 76 &$5.909\%$ & $ 79$ & $ 3.428\%$ & $79$ & $\topac{3.102\%}$\\
+Guitar & $100$ & $ 2.052\%$ & $1194$ & $3.231\%$ & 65 & $2.872\%$ & $60$ & $ \topac{2.032\%}$ & $60$ & $2.344\%$\\
+Hand &  $100$ & $9.672\%$ & $ 1194$ & $ 4.110 \%$ & 39 &$4.819\%$ & $ 44$ & $ 3.441\%$ & $44$ & $\topac{2.328\%}$\\
+Kitten & $100$ & $8.724\%$ & $ 1194$ & $ 5.332 \%$ & 41 &$3.883\%$ & $ 50$ & $3.450\%$ & $50$ & $\topac{2.962\%}$\\
+Snake & $100$ & $15.021\%$  & $ 1194$ & $  1.736 \%$ & 36 & $1.419\%$ & $ 40$ & $ \topac{1.309\%}$ & $40$ & $1.402\%$\\
+\hline
+Average  & - & $8.003\%$ & - & $  4.815 \%$ &  - & $3.528\%$ & - & $ 2.515\%$ & -& $\topac{2.404\%}$\\
+\hline
+\end{tabular}}
+\end{center}
+% \vspace{-2mm}
+\end{table}
+
+
+\section{More Discussions}
+\label{sec:ablation_study}
+\begin{figure}[t]
+    \centering
+  \begin{overpic}
+[width=\linewidth]{Figs/fig_num_points.png}
+\put(12,-3){$|V|=30$}
+\put(44,-3){$|V|=50$}
+\put(77.5,-3){$|V|=70$}
+\end{overpic}
+ \vspace{-2mm}
+    \caption{Influence of target numbers $|V|$. We test our model with the target numbers being $30$, $50$ and $70$.}
+    \label{fig:skeleton_num}
+\end{figure}
+\subsection{Skeletal Point Number}
+\label{sec:exp_num_skeleton}
+
+In Sec.~\ref{subsec:more_features}, we highlight Coverage Axis++'s practical benefit of flexible specification for the target number of skeletal points. Fig.~\ref{fig:skeleton_num} presents our experiments with different target skeletal numbers using three models and three choices of $|V|$. Larger values of $|V|$ result in more accurate skeletal representations, as observed in the experiments where reconstruction error consistently decreases with increasing $|V|$. However, choosing excessively large $|V|$ contradicts our objective of generating a simple and compact skeleton for shape abstraction. Our results show that specifying a smaller number of skeletal points (e.g., $30$ or $50$) achieves simpler shape abstraction with only a slight increase in reconstruction error. The flexibility allows users to tailor the method for either a simple or more accurate model, depending on the requirement for shape abstraction.
+
+
+
+
+\subsection{Dilation Factor}
+\label{sec:dilation_factor}
+Next, we perform an ablation study on the dilation factor $\delta_r$ using the Femur model as an example. As shown in Fig.~\ref{fig:delta}, increasing $\delta_r$ allows balls to cover more surface samples, simplifying the skeletal representation. We always set $|V|=30$ in Algorithm \ref{heuristic}, but when $\delta_r$ is $0.05$ or larger, the algorithm terminates with fewer than 30 selected points as dilated balls already cover all surface samples. A larger $\delta_r$ simplifies the representation but sacrifices geometric details, compromising shape structure preservation. Conversely, an excessively small $\delta_r$ contradicts simplicity and compactness. We maintain consistency by setting $\delta_r$ to $0.02$ in all experiments, balancing geometric details and skeletal compactness.
+\begin{figure}
+    \centering  
+\begin{overpic}
+[width=\linewidth]{Figs/fig_dilation.png}
+\put(5.5,-3.7){$|V|=30$}
+\put(30,-3.7){$|V|=30$}
+\put(55,-3.7){$|V|=14$}
+\put(80,-3.7){$|V|=7$}
+\put(5,-8){$\delta_r=0.01$}
+\put(29,-8){$\delta_r=0.02$}
+\put(54,-8){$\delta_r=0.05$}
+\put(79,-8){$\delta_r=0.1$}
+\put(4,-12){$\epsilon=3.211\%$}
+\put(28,-12){$\epsilon=2.101\%$}
+\put(53,-12){$\epsilon=3.236\%$}
+\put(78,-12){$\epsilon=5.304\%$}
+\end{overpic}
+ \vspace{5mm}
+    \caption{Skeletonization results using different dilation offsets.}
+    \label{fig:delta}
+\end{figure}
+
+
+\begin{figure*}[]
+    \vspace{12mm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%% updated: frank
+\centering
+\begin{overpic}[width=0.97\linewidth]{Figs/fig_weights_ablation.png} 
+% 1 1
+\put(10,86){$\epsilon=3.986\%$}
+\put(9.5,84){(1.0, 1.0, \underline{5.0})}
+% 2 1
+\put(10,69.5){$\epsilon=4.457\%$}
+\put(9.5,67.5){(1.0, \underline{5.0}, 1.0)}
+% 3 1
+\put(10,53){$\epsilon=3.826\%$}
+\put(9.5,51){(\underline{5.0}, 1.0, 1.0)}
+
+% 1 2
+\put(40.5,86){$\epsilon=3.796\%$}
+\put(40,84){(1.0, 1.0, \underline{1.0})}
+% 2 2
+\put(40.5,69.5){$\epsilon=3.796\%$}
+\put(40,67.5){(1.0, \underline{1.0}, 1.0)}
+% 3 2
+\put(40.5,53){$\epsilon=3.796\%$}
+\put(40,51){(\underline{1.0}, 1.0, 1.0)}
+
+% 1 3
+\put(71.5,86){$\epsilon=3.796\%$}
+\put(71,84){(1.0, 1.0, \underline{0.2})}
+% 2 3
+\put(71.5,69.5){$\epsilon=3.826\%$}
+\put(71,67.5){(1.0, \underline{0.2}, 1.0)}
+% 3 3
+\put(71.5,53){$\epsilon=3.821\%$}
+\put(71,51){(\underline{0.2}, 1.0, 1.0)}
+
+
+% 1 1
+\put(10,35){$\epsilon=2.512\%$}
+\put(9.5,33){(1.0, 1.0, \underline{5.0})}
+% 2 1
+\put(10,18.5){$\epsilon=4.982\%$}
+\put(9.5,16.5){(1.0, \underline{5.0}, 1.0)}
+% 3 1
+\put(10,2){$\epsilon=2.422\%$}
+\put(9.5,0){(\underline{5.0}, 1.0, 1.0)}
+
+% 1 2
+\put(40.5,35){$\epsilon=2.392\%$}
+\put(40,33){(1.0, 1.0, \underline{1.0})}
+% 2 2
+\put(40.5,18.5){$\epsilon=2.392\%$}
+\put(40,16.5){(1.0, \underline{1.0}, 1.0)}
+% 3 2
+\put(40.5,2){$\epsilon=2.392\%$}
+\put(40,0){(\underline{1.0}, 1.0, 1.0)}
+
+% 1 3
+\put(71.5,35){$\epsilon=2.429\%$}
+\put(71,33){(1.0, 1.0, \underline{0.2})}
+% 2 3
+\put(71.5,18.5){$\epsilon=2.422\%$}
+\put(71,16.5){(1.0, \underline{0.2}, 1.0)}
+% 3 3
+\put(71.5,2){$\epsilon=2.857\%$}
+\put(71,0){(\underline{0.2}, 1.0, 1.0)}
+
+
+\put(-1.5,88){\rotatebox{90}{Centrality Score}}
+
+
+\put(-1.5,71){\rotatebox{90}{Uniformity Score}}
+
+
+\put(-1.5, 55.5){\rotatebox{90}{Coverage Score}}
+
+
+\put(-1,37.5){\rotatebox{90}{Centrality Score}}
+
+
+\put(-1,20){\rotatebox{90}{Uniformity Score}}
+
+
+\put(-1,4.5){\rotatebox{90}{Coverage Score}}
+
+
+\end{overpic}
+\vspace{1mm}
+    \caption{\ZY{We conducted ablation experiments on different weights. We test our method using different weights corresponding to the centrality score, uniformity score, and coverage score, e.g., $(1.0,1.0,0.2)$ refers to $Score_i = 1.0 \cdot Cov_i + 1.0 \cdot Unif_i + 0.2 \cdot Centr_i$. We visualize the skeletal results and evaluate the reconstruction error. We test with Human and Crab models.}}
+\label{fig:diff_weights_ablation}
+\vspace{-4mm}
+\end{figure*}
+
+\begin{figure}
+    \centering
+  \begin{overpic}
+[width=\linewidth]{Figs/fig_weight.png}
+\put(14,-5){(a)}
+\put(48,-5){(b)}
+\put(81,-5){(c)}
+\end{overpic}
+ \vspace{-1mm}
+    \caption{Performance of different combinations of the three scores. (a) \textit{coverage} score. (b) \textit{coverage} + \textit{uniformity} score. (c) \textit{coverage} + \textit{uniformity} + \textit{centrality} score (Eq.~\ref{eq:score}).}
+    \label{fig:score_weight}
+\end{figure}
+
+
+
+
+
+
+\subsection{Ablation on Scoring Terms}
+\label{subsubsec:scoring}
+We evaluate our method with different scoring terms defined as different combination schemes of the \textit{coverage} (Eq.~\ref{eq:cover_score}), \textit{uniformity} (Eq.~\ref{eq:uniform})and \textit{centrality} (Eq.~\ref{eq:reg}) scores on the Crab and Human models, where we set $|V|=60$ for both models. 
+From Fig.~\ref{fig:score_weight}, we observe that the inclusion of the uniformity score results in skeletonizations with fewer sharp triangles, indicating a more uniform distribution of selected points. Furthermore, incorporating the centrality score enables the selected skeletal points to capture more accurate MAT information, leading to a more compact and regular skeletonization. Consequently, incorporating all three scores, as shown in Eq.~\ref{eq:score} yields improved skeletonization outcomes, i.e., compact and high-accuracy shape approximation.
+
+\ZY{Although using equal weights for the terms in Eq.\ref{eq:score} effectively achieves compact skeletonization and high reconstruction accuracy in our main experiments without requiring special weight adjustments, we investigate the impact of different weighting schemes for each term. Concretely, we scale the weight of each term down and up by a factor of 5, while keeping the weights of the other terms unchanged, to investigate the influence of different terms. We test our algorithm using two models: Crab and Human. As shown in Fig.~\ref{fig:diff_weights_ablation}, we observe that applying a moderate uniformity weight significantly enhances the spatial distribution uniformity of the model vertices. However, using excessively large centrality score weights may deteriorate the regular structure of skeletal points, resulting in increased reconstruction error.}
+
+
+\subsection{Shape Skeletonization for Triangle Soups}
+\label{sec:soup_result}
+\ZY{We evaluate our method for shape skeletonization using triangle soup inputs. For the experiment, we apply a 0.25\% perturbation relative to the bounding box to each vertex of the triangles. The skeletonization process is identical to that used for handling point cloud inputs. In this experiment, we sample $1500$ surface points from the soup and use $10000$ randomly generated candidate points inside the volume, as we described in Sec.~\ref{sec:point_generation_sec}. As shown in Fig.~\ref{fig:soup}, our method yields high-quality skeletonization and shape approximation results with the triangle soup inputs.}
+\begin{figure}[t]
+\vspace{-2mm}
+    \centering
+  \begin{overpic}
+[width=\linewidth]{Figs/fig_soup.png}
+\put(14,-3.6){(a)}
+\put(41.5,-3.6){(b)}
+\put(68.5,-3.6){(c)}
+\end{overpic}
+ \vspace{-1.5mm}
+    \caption{\ZY{Shape skeletonization results for triangle soup. (a) Input triangle soup. (b) Skeletonization result. (c) Shape reconstruction.}}
+    \label{fig:soup}
+\end{figure}
+
+
+
+
+\subsection{Running Time Analysis}
+\label{sec:running_time_ab}
+The overall complexity of Algorithm \ref{heuristic} is $O(|S|\cdot|P|\cdot |V|)$. Next, we validate the practical running time complexity of our method using different set sizes $|P|$, $|S|$, and $|V|$. As shown in Fig.~\ref{fig:time_ablation}, Coverage Axis++ has polynomial complexity relationships among various variables, maintaining overall low computational costs. 
+
+\begin{figure}
+  \centering
+  \small
+  \subfigure[Running time w.r.t. target skeletal point numbers $|V|$ with $|S|=2000, |P|= 10000$. ]{
+    \includegraphics[width=0.9\linewidth]{Figs/fig_running_time_V}
+  }
+  \subfigure[Running time w.r.t. surface sample numbers $|S|$ with $|V|=100, |P|= 10000$. ]{
+    \includegraphics[width=0.9\linewidth]{Figs/fig_running_time_S}
+  }
+      % \vfill 
+  \subfigure[Running time w.r.t. candidate skeletal point numbers $|P|$ with $|V|=100, |S|=2000$. ]{
+    \includegraphics[width=0.9\linewidth]{Figs/fig_running_time_P}
+  }
+  \vspace{-3mm}
+  \caption{Runtime performance w.r.t. different parameter settings.}
+  \label{fig:time_ablation}
+\end{figure}
+
+

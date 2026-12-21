@@ -1,0 +1,153 @@
+\section{Feature Preservation}
+\label{sec:feature_preservation}
+
+The medial feature spheres sampled during initialization (Sec.~\ref{sec:initial}) are not guaranteed to preserve external features after the update of non-feature medial spheres (Sec.~\ref{sec:update}). Also the initial internal features traced in the initial medial mesh (Sec.~\ref{sec:init_mm}) require further refinement (Sec.~\ref{sec:refine}). The connection of two neighboring feature spheres are likely to be destroyed by some non-feature spheres nearby, which results in a fracture of medial features, either external or internal. This is caused mainly by one reason: the feature spheres are not sampled sufficiently in a local region so that the RPC of non-feature spheres may ``invade'' the neighboring RPCs of two feature spheres. Our solution for this issue is to detect the local regions which lack feature spheres, and then add new spheres on them. We will discuss the details of our preservation strategy for both external and internal features.
+
+\subsection{Preserving External Edge Features}
+\label{sec:extf_add_se}
+
+During the generation of initial medial mesh, we sample zero-radius spheres on convex sharp edges to avoid handling infinite sampling density on the input surface. The local external feature could be destroyed if an RPC of any non-feature sphere ``invades'' the RPCs of two neighboring feature spheres on sharp edge (see Fig.~\ref{fig:extf_add_se} left). This is due to the deficiency of feature spheres on external edge features. Therefore, our adaptive re-sampling strategy for maintaining the external features of convex sharp edges is to detect such cases of non-feature spheres then recursively adding new feature spheres until all external edge features are preserved.
+
+\begin{figure}[h]
+	\includegraphics[width=\linewidth]{figs/features/extf_add_se.pdf}
+	\caption{Illustration of how the RPC of a non-feature sphere $\msphere_x$ ``invades'' the RPCs of two neighboring feature spheres $\msphere_a$ and $\msphere_b$ on a sharp edge (bottom left), which could destroy the connectivity of $\msphere_a\msphere_b$ in the medial mesh (top left). We should add a new feature sphere $\msphere_c$ (right) and then recursively check if the sampling is enough.}
+	\label{fig:extf_add_se}
+\end{figure}
+
+We observe that the relationship between RPCs of three spheres can help us find those non-feature spheres that destroy the connectivity of two neighboring zero-radius medial spheres on convex sharp edges. See Fig.~\ref{fig:extf_add_se} for illustrations. For any non-feature medial sphere $\msphere_x = (\mcenter_x, r_x)$ whose RPC is neighboring to the RPCs of two zero-radius medial spheres $\msphere_a=(\mcenter_a,0)$ and $\msphere_b=(\mcenter_b,0)$, where $\mcenter_a\mcenter_b$ is a feature edge to be preserved. The medial sphere $\msphere_x$ breaks the connectivity of $\mcenter_a\mcenter_b$ if the following inequation is true:
+\begin{equation}
+    \mcenter_x^{\top}\mcenter_x - (\mcenter_a+\mcenter_b)^{\top}\mcenter_x + \mcenter_a^{\top}\mcenter_b \leq r_x^2.
+\end{equation}
+The detailed proof is given in the Supplementary Material Sec.~2.
+% Appendix~\ref{sec:app_sharpline}.
+
+\begin{wrapfigure}{r}{0.1\textwidth}
+  \centering
+  \vspace{-5pt}
+  \begin{center}
+    \includegraphics[width=0.1\textwidth]{figs/features/extf_add_se_protrude.jpeg}
+  \end{center}
+  \vspace{-5pt}
+\end{wrapfigure}
+For every non-feature sphere $\msphere_x$, we search for its $\numneighbors$-nearest external edge features $\msphere_{a_k}\msphere_{b_k}$ ($k=1...\numneighbors$) and check if $\msphere_x$ destroy the connectivity of them. 
+% We use $\numneighbors = 5$ in our experiment. 
+If it breaks, we add a new feature sphere $\msphere_{c_k}$ in the middle of edge $\msphere_{a_k}\msphere_{b_k}$ and recursively check edges $\msphere_{a_k}\msphere_{c_k}$ and $\msphere_{b_k}\msphere_{c_k}$. This recursion will be infinite only when $\msphere_x$ protrudes from the convex sharp edge (see the right inset figure) and any new feature sphere $\msphere_{c_k}$ could be contained inside $\msphere_x$. Therefore in this case the medial sphere $\msphere_x$ should be removed. However, this is unlikely to happen since all non-feature spheres have been updated to their ideal position in the second step, so they would not protrude from the convex sharp edges. 
+
+\subsection{Preserving External Corner Features}
+\label{sec:extf_add_corner}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/features/extf_add_corner_problem.pdf}
+    \caption{Left: A convex corner formed by three convex edges $\ccl_i$ and three incident planes $\tanpl_i$ ($i$=1,2,3). Middle: The structure of the ``corner cap'' where any two neighboring external feature spheres $\msphere_{a_{i}}$ and $\msphere_{a_{j}}$ are connected, created a medial face of $\bigtriangleup (\msphere_c \msphere_{a_{i}} \msphere_{a_{j}}$). Right: The surface RPC of these four external feature spheres.}
+    \label{fig:extf_add_corner_problem}
+\end{figure}
+
+
+An external corner is typically formed by three or more sharp edges, including either convex edges or concave edges. As shown in Fig.~\ref{fig:extf_add_corner_problem}, zero-radius medial spheres sampled on one sharp convex edge may get entangled with the ones on neighboring sharp convex edges, which may result in a ``corner cap'' in the resulting medial mesh. Since each sharp edge $\ccl_k$ is formed by two adjacent planes $\tanpl_{k_1}$ and $\tanpl_{k_2}$, it must define a sheet of medial axis passing through this sharp edge, with medial spheres tangent to its two adjacent planes. Three sheets potentially intersect and form a seam. For example in Fig.~\ref{fig:extf_add_corner} $\Romannum{1}$, any convex edge $\ccl_k$ forms a sheet $s_k$ on medial axis, and three sheets join at a seam $e_{123}$. 
+
+One possible solution to remove the ``cap'' around corners is to directly sample new medial spheres on potential seams using our internal feature preservation strategy described in Sec.~\ref{sec:intf_add}. However, such addition of new spheres on seams might break the connectivity of sharp edges nearby (Sec.~\ref{sec:extf_add_se}), which would require adding more samples on sharp edges in order to preserve them. This would cause an infinite loop and the sphere sampling density could run into infinity, as two sharp edges are approaching closer to a corner. To solve this challenge, we select a small region within distance $\delta$ from the given corner $\msphere_c$, and propose a corner preservation strategy to approximate medial mesh structures in this small region around the corner. Our corner preservation scheme works by recursively tracing sheets of medial axis, starting from those convex sharp edges, until we found their intersecting seams. It consists of the following three steps.
+
+% we have observed that every two neighboring convex lines potentially defines a seam on medial axis, as possibly existing a set of medial spheres tangent to three or more planes incident to these two sharp lines. For example in Fig.~\ref{fig:extf_add_corner_problem} , any two pairs of convex lines can forms a seam on medial axis, (\ie $\ccl_1$ and $\ccl_2$ defines three tangent planes $\tanpl_1$, $\tanpl_2$ and $\tanpl_3$, and there exists a set of spheres tangent to all three planes so that their centers are on seam of the medial axis). One solution to remove "cap" around corners is sampling new medial spheres on potential seams using our internal feature preservation strategy in Sec.~\ref{sec:intf_add}. However, this addition might require re-sample on sharp lines in order to preserve external line features. This two processes may run into infinity as approaching to corners. To avoid dealing with infinity, we proposed a termination strategy to insert new medial spheres near corners and terminates by constructing approximated medial mesh structure around corner region.
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figs/features/extf_add_corner.pdf}
+    \vspace{-10pt}
+    \caption{Some examples of corners incident to convex and/or concave sharp edges. For each example, we show their valid seams represented as tangent collections symbolically. Row $\Romannum{1}$: $e_{123}$ = $(\tanpl_1, \tanpl_2, \tanpl_3)$. Row $\Romannum{2}$: (1) $e_{125}$ = $(\tanpl_4, \tanpl_1, \tanpl_2)$; (2) $e_{345}$ = $(\tanpl_2, \tanpl_3, \tanpl_4)$. Row $\Romannum{3}$: $e_{123}$ = $(\tanpl_2, \ccl_4, \tanpl_1)$. Row $\Romannum{4}$: (1) $e_{125}$ = $(\tanpl_6, \tanpl_1, \tanpl_2)$; (2)  $e_{345}$ = $(\tanpl_3, \tanpl_4, \tanpl_5)$.}
+    \label{fig:extf_add_corner}
+    \vspace{-10pt}
+\end{figure}
+
+
+
+% \textbf{1) Enumerating Initial Set of Sheets.} 
+\subsubsection{Enumerating Initial Set of Sheets.}
+We first sort neighboring sharp edges $\ccl_k$ ($k=1...N$), both convex and concave, together with their adjacent planes $\tanpl_k$ in a counter-clockwise order. In this way we can enumerate an initial set of potential sheets using the tangent planes incident to all convex sharp edges. Note that concave sharp edges will not contribute any new sheet as they only create smooth transitioning conic sections on existing sheets, and spheres tangential to only one concave edge are of type $T_1^c$ as spikes.
+
+
+Take Fig.~\ref{fig:extf_add_corner} $\Romannum{3}$ as an example. Corner $\msphere_c$ is where three convex edges ($\ccl_1$, $\ccl_2$ and $\ccl_3$ in green) and one concave edge ($\ccl_4$ in red) converge. Also $\msphere_c$ has four incident planes $\tanpl_k$, $k \in \{1...4\}$, where $\tanpl_3$ and $\tanpl_4$ are shared by a concave edge $\ccl_4$. There are three possible sheets $s_k$ traced from convex edges $\ccl_k$, $k=1,2,3$. For example, sheet $s_1$ is formed by a set of medial spheres tangential to two tangent planes $\tanpl_4$ and $\tanpl_1$ adjacent to convex edge $\ccl_1$. So we can have symbolic representations for these sheets: $s_1$ = ($\tanpl_4$, $\tanpl_1$), $s_2$ = ($\tanpl_1$, $\tanpl_2$), and $s_3$ = ($\tanpl_2$, $\tanpl_3$). 
+
+% \textbf{2) Finding Seams and New Sheets Recursively.}
+\subsubsection{Finding Seams and New Sheets Recursively.}
+If two neighboring sheets in counter-clockwise order intersect, we will be able to find a medial sphere on the intersecting seam through their aggregated set of tangent planes and/or concave edges. In addition, we can find out another new sheet that intersects with them on the same seam. In the example of Fig.~\ref{fig:extf_add_corner} $\Romannum{3}$, we can find their potential intersecting seams as follows:
+\begin{enumerate}
+    \item Checking potential intersection between $s_1$ and $s_2$:
+    \begin{enumerate}
+        \item[(a)] Using tangent collection ($\tanpl_4$, $\tanpl_1$, $\tanpl_2$) or
+        \item[(b)] Using tangent collection ($\ccl_4$, $\tanpl_1$, $\tanpl_2$);
+    \end{enumerate}
+    \item Checking potential intersection between $s_3$ and $s_1$: 
+    \begin{enumerate}
+        \item[(c)] Using tangent collection ($\tanpl_1$, $\tanpl_2$, $\tanpl_3$) or
+        \item[(d)] Using tangent collection ($\tanpl_1$, $\tanpl_2$, $\ccl_4$).
+    \end{enumerate}
+\end{enumerate}
+Here (b) and (d) defines the same seam symbolically so we can merge them as $e_{123}$. 
+%And for each seam candidate, new sheets candidates can be extended as: (a) ($\tanpl_4$, $\tanpl_2$); (b) $\ccl_4$, $\tanpl_2$); (c) ($\tanpl_1$, $\tanpl_3$); (d) ($\tanpl_1$, $\ccl_4$).
+Each tangent collection of three elements (tangent planes and/or concave edges) imply a potential medial sphere on the seam of medial axis. We can obtain the sphere $\msphere_{x_i}$ by minimizing the energy of Eq.~\eqref{eq:energy_updated} as described in Sec.~\ref{sec:update}. If the optimized energy is larger than threshold $\epsilon$, it means there does not exist a sphere that can be tangential to these tangent collections. The example in $\Romannum{3}$ only have one valid seam sphere based on collections (b) and (d), while the other two collections (a) and (c) cannot lead to any medial sphere based on their optimized energies. Once a seam sphere is computed on collection (b), based on the tangent information we can obtain a new sheet ($\ccl_4$, $\tanpl_2$) that is intersecting with both $s_1$ and $s_2$ on the same seam. In this case the new sheet is exactly $s_3$=($\tanpl_2$, $\tanpl_3$) because the concave edge $\ccl_4$ and tangent plane $\tanpl_3$ are adjacent, so it will not be included further. 
+
+This process is implemented as a circular queue of potential sheets ordered counter-clockwise. Every time we pop out a sheet, we check its intersection with the next sheet in the queue. If two of them forms a seam, we sample a new medial sphere with two sheets' info recorded, and push the new sheet candidate (if unique) into the queue. Otherwise, we push it back into the queue and pop out the next sheet to check. This process continues until the queue is empty.
+
+% By changing the angles between sharp lines around the corner, we might be able to sample medial sphere on different seams based on different tangent collections. 
+
+% \textbf{3) Connect the Spheres on Sheets and Seams to form a Medial Mesh around the Corner.} 
+\subsubsection{Connect the Spheres on Sheets and Seams to form a Medial Mesh around the Corner.}
+Once all seams are found with their medial spheres sampled, our third step is to construct an approximated medial mesh around the corner. 
+For each convex sharp edge, we sample a zero-radius medial sphere at distance $\delta$ from the corner. For example, in Fig.~\ref{fig:extf_add_corner} $\Romannum{4}$ we sample $\msphere_{a_1}$, $\msphere_{a_2}$, $\msphere_{a_3}$, and $\msphere_{a_4}$ on convex edges $\ccl_1$, $\ccl_2$, $\ccl_4$, and $\ccl_5$, respectively. For each sheet found in the above process, we connect its two medial spheres with the corner to form a medial triangle, \eg, $\msphere_{x_1}$, $\msphere_{x_2}$ and the corner $\msphere_{c}$ form a triangle for the sheet $s_5$; $\msphere_{x_1}$, $\msphere_{a_1}$ and the corner $\msphere_{c}$ form a triangle for the sheet $s_1$, etc. 
+
+In this way all sheets around the corner can be constructed as medial triangles, with all seams represented as edges between neighboring triangles. In Sec.~\ref{sec:results_more} we show our experiment results on shapes with different corner cases. Note that a corner could be just the tip of a cone shape without any neighboring sharp edges (see Fig.~\ref{fig:saddle} (e)), in which case our medial mesh computed with RRT in Sec.~\ref{sec:init_mm} can already preserve it as long as there is a zero-radius medial sphere sampled on the tip. 
+
+
+% For a convex corner, only sampling one zero-radius sphere on it is not enough for keeping this type of medial feature since the neighboring zero-radius spheres may create unwanted connectivity. See Fig.~\ref{fig:extf_add_corner} as an example. Our strategy for preserving the convex corner is to sample new feature spheres of type $T_1^3$. A corner $\msphere_c=(\mcenter_c,0)$ has three neighboring zero-radius medial spheres $\msphere_{a_1}=(\mcenter_{a_1},0)$, $\msphere_{a_2}=(\mcenter_{a_2},0)$, $\msphere_{a_3}=(\mcenter_{a_3},0)$ belonging to three neighboring sharp edges $\mcenter_c\mcenter_{a_1}$, $\mcenter_c\mcenter_{a_2}$ and $\mcenter_c\mcenter_{a_3}$. A medial sphere $\msphere_x$ = ($\mcenter_x$, $r_x$) tangent to these three neighboring planes is inserted to preserve the corner feature in medial mesh. The detailed computation of such inserted medial sphere is provided in the Appendix~\ref{sec:app_corners}.
+
+% \subsection{Internal Features: Deleting a Non-feature Sphere}
+% \label{sec:inf_deletion}
+
+%  The internal features detected in the initial medial mesh (see Sec.~\ref{sec:initial}) represent correct topology of the shape if the surface sampling used for computing Voronoi balls is dense enough. We need to make sure their connectivity is preserved during the sphere updating operation.
+ 
+% %  Our features preserving strategy for internal features consists of two phases: (1) prune non-feature spheres that break the initial internal features; (2) sample new medial spheres to refine internal features.
+
+% \begin{figure}[h]
+% 	\includegraphics[width=\linewidth]{figs/features/intf_deletion.pdf}
+% 	\caption{(a) Relation of local surface RPCs of three spheres. (b)-(e) Relations of local surface RPCs of four spheres $\msphere_A$, $\msphere_B$, $\msphere_C$, and $\msphere_D$. Here $\msphere_A$ and $\msphere_B$ are internal feature spheres and $\msphere_C$ and $\msphere_D$ are non-feature spheres nearby. Note that (b) and (c) are the cases where $\msphere_C$ and $\msphere_D$ are on different sheets (crossing the seam $\msphere_A\msphere_B$), and (d) and (e) are the cases where $\msphere_C$ and $\msphere_D$ are on the same sheet (on the same side of the seam $\msphere_A\msphere_B$).}
+% 	\label{fig:intf_deletion}
+% \end{figure}
+
+% To detect the unwanted connectivity that may break the initial internal features, we consider the relationship among RPCs of four adjacent medial spheres, where two are adjacent feature spheres $\msphere_A$ and $\msphere_B$ on an initial internal feature and the other two are non-feature spheres $\msphere_C$ and $\msphere_D$. The RPCs of any three medial spheres $\msphere_A$, $\msphere_B$ and $\msphere_C$ joint on an intersection point $\mathbf{p}_{ABC} = \partial \rpc_A \cap \partial \rpc_B \cap \partial \rpc_C$ (See Fig.~\ref{fig:intf_deletion} (a)). Similarly we have intersection point $\mathbf{p}_{ABD}$. Since both spheres $\msphere_C$ and $\msphere_D$ are non-feature spheres nearby, sphere $\msphere_D$ may be on a different medial sheet from $\msphere_C$ (Fig.~\ref{fig:intf_deletion} (b) and (c)), or on the same medial sheet (Fig.~\ref{fig:intf_deletion} (d) and (e)). The connectivity of internal feature formed by the centers of $\msphere_A$ and $\msphere_B$ would be destroyed only when the case of Fig.~\ref{fig:intf_deletion} (b) happens, which satisfies the following inequation:
+% \begin{equation}
+%      \label{eq:four_spheres}
+%      \left\{ \begin{array}{rcl}
+%      d_{pow}(\mathbf{p}_{ABC}, \msphere_D) \leq d_{pow}(\mathbf{p}_{ABC}, \msphere_C), \\
+%      d_{pow}(\mathbf{p}_{ABD}, \msphere_C) \leq d_{pow}(\mathbf{p}_{ABD}, \msphere_D).
+%      \end{array}\right.
+% \end{equation}
+
+% We search for any pair of non-feature medial spheres $\msphere_C$ and $\msphere_D$ in the local region near internal features $\msphere_A$ and $\msphere_B$ by fetching a fixed number of nearest medial spheres (in our experiments we choose 20). If a pair of non-feature medial spheres $\msphere_C$ and $\msphere_D$ satisfies the above Eq.~\eqref{eq:four_spheres}, we remove any one of them.
+
+
+\subsection{Preserving Internal Features}
+\label{sec:intf_add}
+
+\begin{figure}[h]
+	\includegraphics[width=0.9\linewidth]{figs/features/intf_add.jpeg}
+	\vspace{-5pt}
+	\caption{The local region near two medial spheres $\msphere_i$ and $\msphere_j$ that are on two different medial sheets. There is a lack of feature spheres in this local region, causing $\msphere_i$ and $\msphere_j$ to be connected (top). A new feature sphere $\msphere_x$ is added to preserve the internal feature of medial axis (bottom).}
+	\label{fig:intf_add}
+\end{figure}
+
+Internal feature preservation requires sufficient sampling of internal feature spheres. Therefore, our initial internal features detected from the initial medial mesh need to be refined after detecting the regions that lack feature spheres. We have observed that the deficiency of internal feature spheres normally occurs when two connected non-feature medial spheres belong to different medial sheets. Based on this observation, we propose an internal sphere insertion strategy that is able to directly insert medial spheres without relying on additional surface samples (for computing Voronoi balls). 
+
+Suppose two medial spheres $\msphere_i$ and $\msphere_j$ are connected in the medial mesh. We are expecting every CC of $\msphere_i$ must be adjacent to one corresponding CC of $\msphere_j$, which means sphere $\msphere_i$ and $\msphere_j$ are on the same medial sheet. Otherwise they should not be connected since they are on different medial sheets. A deficiency of feature spheres is detected in this local region if $\msphere_i$ and $\msphere_j$ belong to two different medial sheets on the medial mesh. In this case, a new feature sphere $\msphere_x$ will be inserted using the aggregated connected components of $\msphere_i$ and $\msphere_j$. Fig.~\ref{fig:intf_add} shows an illustration of such case. Two $T_2$ medial spheres $\msphere_i$ and $\msphere_j$ are connected so that the internal feature (black solid line) cannot be preserved as expected. Only one CC of $\msphere_i$ is adjacent to one CC of $\msphere_j$, and their another CCs are on different surface regions and not adjacent to each other (see Fig.~\ref{fig:intf_add} right column). This indicates that $\msphere_i$ and $\msphere_j$ are on two different medial sheets, and there is a deficiency of feature spheres in this local region. Using the aggregated CCs of these two medial spheres, we can insert a new medial sphere $\msphere_x$ of type $T_3$ that has tangential contacts with the surface at three points using the same method in Sec.~\ref{sec:update}.
+
+
+% % Internal features characterize the structural clues for analyzing the medial axis of a 3D shape. See Fig (TODO) for an illustration. Similar to Lin et al.~\shortcite{lin2020seg}, we classify internal features into two categories. \textit{(1) Non-manifoldness} (Figure TODO) where the medial mesh has, \ie, three sheets meeting along a common feature crease of $T_3$ spheres or three feature creases meeting in a common $T_3$ sphere.  \textit{(2) Change of dimensionality} (Figure TODO) where the medial mesh transits from, \ie, sheet of $T_2$ spheres to curve of $T_3$. 
+
+% Even though this type of feature implies significant topology information of 3D model, unlike external features which can be directly derived from canonical input mesh, internal features are uneasy to capture. To preserve internal features of a 3D shape, it requires sufficient sampling of internal feature spheres. Fortunately, the connected components (CCs in Section \ref{sec:enhancement}) of a medial sphere bring in additional knowledge about the surface region the sphere has contacts with. We have observed that the deficiency of internal feature spheres normally occurs when two nearby connected medial spheres have contacts with surface on different regions. Under this observation, we proposed an internal sampling strategy that able to directly sample medial spheres without relying on additional surface samples. 
+
+% Let two medial spheres $\msphere_i$ and $\msphere_j$ are connected on medial mesh based on rules described in Section \ref{sec:connectivity}, and $\msphere_i$ has less number of CCs than $\msphere_j$: $\#CC(\msphere_i) \leq \#CC(\msphere_j)$. We are expecting all CCs of $\msphere_i$ must be adjacent to CCs of $\msphere_j$, otherwise, a new feature sphere will be inserted using the aggregated connected components. If we take the cube model as an example (Fig.~\ref{fig:f_in}). Apparently a feature sphere is missing near the region of two $T_2$ medial spheres $\msphere_i$ (orange) and $\msphere_j$ (purple) so that the internal feature (blue line) cannot be preserved as expected. Only one CC of $\msphere_i$ is adjacent to CCs of $\msphere_j$ (Fig.~\ref{fig:f_in} top right), which indicates the deficiency of feature spheres in that local region. Using the tangency infered from aggregated CCs of two medial spheres, we can insert a new medial sphere $\msphere_x$ (green) who has contacts with the surface at all three regions. 
+
+
+% % Suppose all connected components of $\msphere_i$ are represented by $\{CC_k(\msphere_i)\}_{k=1}^n$ where $k$ indicates the $k$-th region of surface $\msphere_i$ has contact with. Note that $CC_k(\msphere_i) = \varnothing$ means the sphere $\msphere_i$ has no contact with the $k$-th surface region. When the number of non-empty $CC_k(\msphere_i)$ is smaller or equal to the number of non-empty $CC_k(\msphere_j)$, we're expecting $CC_k(\msphere_i) \cap CC_k(\msphere_j) \ne \varnothing$ for all $k$ such that $CC_k(\msphere_i) \ne \varnothing$. If not, a new feature sphere $CC_k(\msphere_x)$ will be inserted using the aggregated connected components $CC_k(\msphere_i) \cup CC_k(\msphere_j)$ where each $CC_k \ne \varnothing$ tells us the new sphere should be tangent to $k$-th surface region. (Fig.~\ref{fig:f_in})
+% %Our algorithm will detect the insufficient feature spheres if all CCs of one medial spheres is not fully adjacent to CCs of its connected medial spheres on the same region.

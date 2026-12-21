@@ -1,0 +1,868 @@
+
+% Journals
+
+% First the Full Name is given, then the abbreviation used in the AMS Math
+% Reviews, with an indication if it could not be found there.
+% Note the 2nd overwrites the 1st, so swap them if you want the full name.
+
+ %{AMS}
+ @String{AMSTrans = "American Mathematical Society Translations" }
+ @String{AMSTrans = "Amer. Math. Soc. Transl." }
+ @String{BullAMS = "Bulletin of the American Mathematical Society" }
+ @String{BullAMS = "Bull. Amer. Math. Soc." }
+ @String{ProcAMS = "Proceedings of the American Mathematical Society" }
+ @String{ProcAMS = "Proc. Amer. Math. Soc." }
+ @String{TransAMS = "Transactions of the American Mathematical Society" }
+ @String{TransAMS = "Trans. Amer. Math. Soc." }
+
+ %ACM
+ @String{CACM = "Communications of the {ACM}" }
+ @String{CACM = "Commun. {ACM}" }
+ @String{CompServ = "Comput. Surveys" }
+ @String{JACM = "J. ACM" }
+ @String{ACMMathSoft = "{ACM} Transactions on Mathematical Software" }
+ @String{ACMMathSoft = "{ACM} Trans. Math. Software" }
+ @String{SIGNUM = "{ACM} {SIGNUM} Newsletter" }
+ @String{SIGNUM = "{ACM} {SIGNUM} Newslett." }
+
+ @String{AmerSocio = "American Journal of Sociology" }
+ @String{AmerStatAssoc = "Journal of the American Statistical Association" }
+ @String{AmerStatAssoc = "J. Amer. Statist. Assoc." }
+ @String{ApplMathComp = "Applied Mathematics and Computation" }
+ @String{ApplMathComp = "Appl. Math. Comput." }
+ @String{AmerMathMonthly = "American Mathematical Monthly" }
+ @String{AmerMathMonthly = "Amer. Math. Monthly" }
+ @String{BIT = "{BIT}" }
+ @String{BritStatPsych = "British Journal of Mathematical and Statistical
+          Psychology" }
+ @String{BritStatPsych = "Brit. J. Math. Statist. Psych." }
+ @String{CanMathBull = "Canadian Mathematical Bulletin" }
+ @String{CanMathBull = "Canad. Math. Bull." }
+ @String{CompApplMath = "Journal of Computational and Applied Mathematics" }
+ @String{CompApplMath = "J. Comput. Appl. Math." }
+ @String{CompPhys = "Journal of Computational Physics" }
+ @String{CompPhys = "J. Comput. Phys." }
+ @String{CompStruct = "Computers and Structures" }
+ @String{CompStruct = "Comput. \& Structures" }
+ @String{CompJour = "The Computer Journal" }
+ @String{CompJour = "Comput. J." }
+ @String{CompSysSci = "Journal of Computer and System Sciences" }
+ @String{CompSysSci = "J. Comput. System Sci." }
+ @String{Computing = "Computing" }
+ @String{ContempMath = "Contemporary Mathematics" }
+ @String{ContempMath = "Contemp. Math." }
+ @String{Crelle = "Crelle's Journal" }
+ @String{GiornaleMath = "Giornale di Mathematiche" }
+ @String{GiornaleMath = "Giorn. Mat." } % didn't find in AMS MR., ibid.
+
+ %IEEE
+ @String{Computer = "{IEEE} Computer" }
+ @String{IEEETransComp = "{IEEE} Transactions on Computers" }
+ @String{IEEETransComp = "{IEEE} Trans. Comput." }
+ @String{IEEETransAC = "{IEEE} Transactions on Automatic Control" }
+ @String{IEEETransAC = "{IEEE} Trans. Automat. Control" }
+ @String{IEEESpec = "{IEEE} Spectrum" } % didn't find in AMS MR
+ @String{ProcIEEE = "Proceedings of the {IEEE}" }
+ @String{ProcIEEE = "Proc. {IEEE}" } % didn't find in AMS MR
+ @String{IEEETransAeroElec = "{IEEE} Transactions on Aerospace and Electronic
+     Systems" }
+ @String{IEEETransAeroElec = "{IEEE} Trans. Aerospace Electron. Systems" }
+
+ @String{IMANumerAna = "{IMA} Journal of Numerical Analysis" }
+ @String{IMANumerAna = "{IMA} J. Numer. Anal." }
+ @String{InfProcLet = "Information Processing Letters" }
+ @String{InfProcLet = "Inform. Process. Lett." }
+ @String{InstMathApp = "Journal of the Institute of Mathematics and
+     its Applications" }
+ @String{InstMathApp = "J. Inst. Math. Appl." }
+ @String{IntControl = "International Journal of Control" }
+ @String{IntControl = "Internat. J. Control" }
+ @String{IntNumerEng = "International Journal for Numerical Methods in
+     Engineering" }
+ @String{IntNumerEng = "Internat. J. Numer. Methods Engrg." }
+ @String{IntSuper = "International Journal of Supercomputing Applications" }
+ @String{IntSuper = "Internat. J. Supercomputing Applic." } % didn't find
+%% in AMS MR
+ @String{Kibernetika = "Kibernetika" }
+ @String{JResNatBurStand = "Journal of Research of the National Bureau
+     of Standards" }
+ @String{JResNatBurStand = "J. Res. Nat. Bur. Standards" }
+ @String{LinAlgApp = "Linear Algebra and its Applications" }
+ @String{LinAlgApp = "Linear Algebra Appl." }
+ @String{MathAnaAppl = "Journal of Mathematical Analysis and Applications" }
+ @String{MathAnaAppl = "J. Math. Anal. Appl." }
+ @String{MathAnnalen = "Mathematische Annalen" }
+ @String{MathAnnalen = "Math. Ann." }
+ @String{MathPhys = "Journal of Mathematical Physics" }
+ @String{MathPhys = "J. Math. Phys." }
+ @String{MathComp = "Mathematics of Computation" }
+ @String{MathComp = "Math. Comp." }
+ @String{MathScand = "Mathematica Scandinavica" }
+ @String{MathScand = "Math. Scand." }
+ @String{TablesAidsComp = "Mathematical Tables and Other Aids to Computation" }
+ @String{TablesAidsComp = "Math. Tables Aids Comput." }
+ @String{NumerMath = "Numerische Mathematik" }
+ @String{NumerMath = "Numer. Math." }
+ @String{PacificMath = "Pacific Journal of Mathematics" }
+ @String{PacificMath = "Pacific J. Math." }
+ @String{ParDistComp = "Journal of Parallel and Distributed Computing" }
+ @String{ParDistComp = "J. Parallel and Distrib. Comput." } % didn't find
+%% in AMS MR
+ @String{ParComputing = "Parallel Computing" }
+ @String{ParComputing = "Parallel Comput." }
+ @String{PhilMag = "Philosophical Magazine" }
+ @String{PhilMag = "Philos. Mag." }
+ @String{ProcNAS = "Proceedings of the National Academy of Sciences
+                    of the USA" }
+ @String{ProcNAS = "Proc. Nat. Acad. Sci. U. S. A." }
+ @String{Psychometrika = "Psychometrika" }
+ @String{QuartMath = "Quarterly Journal of Mathematics, Oxford, Series (2)" }
+ @String{QuartMath = "Quart. J. Math. Oxford Ser. (2)" }
+ @String{QuartApplMath = "Quarterly of Applied Mathematics" }
+ @String{QuartApplMath = "Quart. Appl. Math." }
+ @String{RevueInstStat = "Review of the International Statisical Institute" }
+ @String{RevueInstStat = "Rev. Inst. Internat. Statist." }
+
+ %SIAM
+ @String{JSIAM = "Journal of the Society for Industrial and Applied
+     Mathematics" }
+ @String{JSIAM = "J. Soc. Indust. Appl. Math." }
+ @String{JSIAMB = "Journal of the Society for Industrial and Applied
+     Mathematics, Series B, Numerical Analysis" }
+ @String{JSIAMB = "J. Soc. Indust. Appl. Math. Ser. B Numer. Anal." }
+ @String{SIAMAlgMeth = "{SIAM} Journal on Algebraic and Discrete Methods" }
+ @String{SIAMAlgMeth = "{SIAM} J. Algebraic Discrete Methods" }
+ @String{SIAMAppMath = "{SIAM} Journal on Applied Mathematics" }
+ @String{SIAMAppMath = "{SIAM} J. Appl. Math." }
+ @String{SIAMComp = "{SIAM} Journal on Computing" }
+ @String{SIAMComp = "{SIAM} J. Comput." }
+ @String{SIAMMatrix = "{SIAM} Journal on Matrix Analysis and Applications" }
+ @String{SIAMMatrix = "{SIAM} J. Matrix Anal. Appl." }
+ @String{SIAMNumAnal = "{SIAM} Journal on Numerical Analysis" }
+ @String{SIAMNumAnal = "{SIAM} J. Numer. Anal." }
+ @String{SIAMReview = "{SIAM} Review" }
+ @String{SIAMReview = "{SIAM} Rev." }
+ @String{SIAMSciStat = "{SIAM} Journal on Scientific and Statistical
+     Computing" }
+ @String{SIAMSciStat = "{SIAM} J. Sci. Statist. Comput." }
+
+ @String{SoftPracExp = "Software Practice and Experience" }
+ @String{SoftPracExp = "Software Prac. Experience" } % didn't find in AMS MR
+ @String{StatScience = "Statistical Science" }
+ @String{StatScience = "Statist. Sci." }
+ @String{Techno = "Technometrics" }
+ @String{USSRCompMathPhys = "{USSR} Computational Mathematics and Mathematical
+     Physics" }
+ @String{USSRCompMathPhys = "{U. S. S. R.} Comput. Math. and Math. Phys." }
+ @String{VLSICompSys = "Journal of {VLSI} and Computer Systems" }
+ @String{VLSICompSys = "J. {VLSI} Comput. Syst." }
+ @String{ZAngewMathMech = "Zeitschrift fur Angewandte Mathematik und
+     Mechanik" }
+ @String{ZAngewMathMech = "Z. Angew. Math. Mech." }
+ @String{ZAngewMathPhys = "Zeitschrift fur Angewandte Mathematik und Physik" }
+ @String{ZAngewMathPhys = "Z. Angew. Math. Phys." }
+
+% Publishers % ================================================= |
+
+ @String{Academic = "Academic Press" }
+ @String{ACMPress = "{ACM} Press" }
+ @String{AdamHilger = "Adam Hilger" }
+ @String{AddisonWesley = "Addison-Wesley" }
+ @String{AllynBacon = "Allyn and Bacon" }
+ @String{AMS = "American Mathematical Society" }
+ @String{Birkhauser = "Birkha{\"u}ser" }
+ @String{CambridgePress = "Cambridge University Press" }
+ @String{Chelsea = "Chelsea" }
+ @String{ClaredonPress = "Claredon Press" }
+ @String{DoverPub = "Dover Publications" }
+ @String{Eyolles = "Eyolles" }
+ @String{HoltRinehartWinston = "Holt, Rinehart and Winston" }
+ @String{Interscience = "Interscience" }
+ @String{JohnsHopkinsPress = "The Johns Hopkins University Press" }
+ @String{JohnWileySons = "John Wiley and Sons" }
+ @String{Macmillan = "Macmillan" }
+ @String{MathWorks = "The Math Works Inc." }
+ @String{McGrawHill = "McGraw-Hill" }
+ @String{NatBurStd = "National Bureau of Standards" }
+ @String{NorthHolland = "North-Holland" }
+ @String{OxfordPress = "Oxford University Press" }  %address Oxford or London?
+ @String{PergamonPress = "Pergamon Press" }
+ @String{PlenumPress = "Plenum Press" }
+ @String{PrenticeHall = "Prentice-Hall" }
+ @String{SIAMPub = "{SIAM} Publications" }
+ @String{Springer = "Springer-Verlag" }
+ @String{TexasPress = "University of Texas Press" }
+ @String{VanNostrand = "Van Nostrand" }
+ @String{WHFreeman = "W. H. Freeman and Co." }
+
+%Entries
+
+@article{rebain2021deep,
+  title={Deep medial fields},
+  author={Rebain, Daniel and Li, Ke and Sitzmann, Vincent and Yazdani, Soroosh and Yi, Kwang Moo and Tagliasacchi, Andrea},
+  journal={arXiv preprint arXiv:2106.03804},
+  year={2021}
+}
+
+@article{hou2023robust,
+  title={Robust zero level-set extraction from unsigned distance fields based on double covering},
+  author={Hou, Fei and Chen, Xuhui and Wang, Wencheng and Qin, Hong and He, Ying},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={42},
+  number={6},
+  pages={1--15},
+  year={2023},
+  publisher={ACM New York, NY, USA}
+}
+
+@incollection{lorensen1998marching,
+  title={Marching cubes: A high resolution 3D surface construction algorithm},
+  author={Lorensen, William E and Cline, Harvey E},
+  booktitle={Seminal graphics: pioneering efforts that shaped the field},
+  pages={347--353},
+  year={1998}
+}
+
+@article{li2015q,
+  title={Q-mat: Computing medial axis transform by quadratic error minimization},
+  author={Li, Pan and Wang, Bin and Sun, Feng and Guo, Xiaohu and Zhang, Caiming and Wang, Wenping},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={35},
+  number={1},
+  pages={1--16},
+  year={2015},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{biasotti2008skeletal,
+  title={Skeletal structures},
+  author={Biasotti, Silvia and Attali, Dominique and Boissonnat, Jean-Daniel and Edelsbrunner, Herbert and Elber, Gershon and Mortara, Michela and di Baja, Gabriella Sanniti and Spagnuolo, Michela and Tanase, Mirela and Veltkamp, Remco},
+  journal={Shape Analysis and structuring},
+  pages={145--183},
+  year={2008},
+  publisher={Springer}
+}
+
+@article{culver2004exact,
+  title={Exact computation of the medial axis of a polyhedron},
+  author={Culver, Tim and Keyser, John and Manocha, Dinesh},
+  journal={Computer Aided Geometric Design},
+  volume={21},
+  number={1},
+  pages={65--98},
+  year={2004},
+  publisher={Elsevier}
+}
+
+@inproceedings{milenkovic1993robust,
+  title={Robust Construction of the Voronoi Diagram of a Polyhedron},
+  author={Milenkovic, Victor},
+  booktitle={CCCG},
+  volume={93},
+  pages={473--478},
+  year={1993},
+  organization={Citeseer}
+}
+
+@article{sherbrooke1996algorithm,
+  title={An algorithm for the medial axis transform of 3D polyhedral solids},
+  author={Sherbrooke, Evan C and Patrikalakis, Nicholas M and Brisson, Erik},
+  journal={IEEE transactions on visualization and computer graphics},
+  volume={2},
+  number={1},
+  pages={44--61},
+  year={1996},
+  publisher={IEEE}
+}
+
+@inproceedings{culver1999accurate,
+  title={Accurate computation of the medial axis of a polyhedron},
+  author={Culver, Tim and Keyser, John and Manocha, Dinesh},
+  booktitle={Proceedings of the fifth ACM symposium on Solid modeling and applications},
+  pages={179--190},
+  year={1999}
+}
+
+@article{ramanathan2010interior,
+  title={Interior medial axis transform computation of 3D objects bound by free-form surfaces},
+  author={Ramanathan, M and Gurumoorthy, B},
+  journal={Computer-Aided Design},
+  volume={42},
+  number={12},
+  pages={1217--1231},
+  year={2010},
+  publisher={Elsevier}
+}
+
+@article{ma20123d,
+  title={3D medial axis point approximation using nearest neighbors and the normal field},
+  author={Ma, Jaehwan and Bae, Sang Won and Choi, Sunghee},
+  journal={The Visual Computer},
+  volume={28},
+  pages={7--19},
+  year={2012},
+  publisher={Springer}
+}
+
+@article{jalba2012surface,
+  title={Surface and curve skeletonization of large 3D models on the GPU},
+  author={Jalba, Andrei C and Kustra, Jacek and Telea, Alexandru C},
+  journal={IEEE transactions on pattern analysis and machine intelligence},
+  volume={35},
+  number={6},
+  pages={1495--1508},
+  year={2012},
+  publisher={IEEE}
+}
+
+@inproceedings{attali1996modeling,
+  title={Modeling noise for a better simplification of skeletons},
+  author={Attali, Dominique and Montanvert, Annick},
+  booktitle={Proceedings of 3rd IEEE International Conference on Image Processing},
+  volume={3},
+  pages={13--16},
+  year={1996},
+  organization={IEEE}
+}
+
+@article{dey2004approximating,
+  title={Approximating the medial axis from the Voronoi diagram with a convergence guarantee},
+  author={Dey, Tamal K and Zhao, Wulue},
+  journal={Algorithmica},
+  volume={38},
+  pages={179--200},
+  year={2004},
+  publisher={Springer}
+}
+
+@inproceedings{giesen2006medial,
+  title={Medial axis approximation and unstable flow complex},
+  author={Giesen, Joachim and Ramos, Edgar A and Sadri, Bardia},
+  booktitle={Proceedings of the twenty-second annual symposium on Computational geometry},
+  pages={327--336},
+  year={2006}
+}
+
+@article{lieutier2004any,
+  title={Any open bounded subset of Rn has the same homotopy type as its medial axis},
+  author={Lieutier, Andr{\'e}},
+  journal={Computer-Aided Design},
+  volume={36},
+  number={11},
+  pages={1029--1046},
+  year={2004},
+  publisher={Elsevier}
+}
+
+@article{amenta2001power,
+  title={The power crust, unions of balls, and the medial axis transform},
+  author={Amenta, Nina and Choi, Sunghee and Kolluri, Ravi Krishna},
+  journal={Computational Geometry},
+  volume={19},
+  number={2-3},
+  pages={127--153},
+  year={2001},
+  publisher={Elsevier}
+}
+
+@article{amenta2001medial,
+  title={The medial axis of a union of balls},
+  author={Amenta, Nina and Kolluri, Ravi Krishna},
+  journal={Computational Geometry},
+  volume={20},
+  number={1-2},
+  pages={25--37},
+  year={2001},
+  publisher={Elsevier}
+}
+
+@inproceedings{tam2003shape,
+  title={Shape simplification based on the medial axis transform},
+  author={Tam, Roger and Heidrich, Wolfgang},
+  booktitle={IEEE Visualization, 2003. VIS 2003.},
+  pages={481--488},
+  year={2003},
+  organization={IEEE}
+}
+
+@article{saha2016survey,
+  title={A survey on skeletonization algorithms and their applications},
+  author={Saha, Punam K and Borgefors, Gunilla and di Baja, Gabriella Sanniti},
+  journal={Pattern recognition letters},
+  volume={76},
+  pages={3--12},
+  year={2016},
+  publisher={Elsevier}
+}
+
+@article{yan2018voxel,
+  title={Voxel cores: Efficient, robust, and provably good approximation of 3d medial axes},
+  author={Yan, Yajie and Letscher, David and Ju, Tao},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={37},
+  number={4},
+  pages={1--13},
+  year={2018},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{palagyi1999parallel,
+  title={A parallel 3D 12-subiteration thinning algorithm},
+  author={Pal{\'a}gyi, K{\'a}lm{\'a}n and Kuba, Attila},
+  journal={Graphical Models and Image Processing},
+  volume={61},
+  number={4},
+  pages={199--221},
+  year={1999},
+  publisher={Elsevier}
+}
+
+@article{pudney1998distance,
+  title={Distance-ordered homotopic thinning: a skeletonization algorithm for 3D digital images},
+  author={Pudney, Chris},
+  journal={Computer vision and image understanding},
+  volume={72},
+  number={3},
+  pages={404--413},
+  year={1998},
+  publisher={Elsevier}
+}
+
+@article{hesselink2008euclidean,
+  title={Euclidean skeletons of digital image and volume data in linear time by the integer medial axis transform},
+  author={Hesselink, Wim H and Roerdink, Jos BTM},
+  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume={30},
+  number={12},
+  pages={2204--2217},
+  year={2008},
+  publisher={IEEE}
+}
+
+@incollection{rumpf2002continuous,
+  title={A continuous skeletonization method based on level sets},
+  author={Rumpf, Martin and Telea, Alexandru},
+  booktitle={EPRINTS-BOOK-TITLE},
+  year={2002},
+  publisher={University of Groningen, Johann Bernoulli Institute for Mathematics and Computer Science}
+}
+
+@incollection{Blum1967,
+  citeseer = {http://citeseer.nj.nec.com/context/77000/0},
+  author = {Harry Blum},
+  booktitle = {Models for the Perception of Speech and Visual Form},
+  editor = {Weiant Wathen-Dunn},
+  optstatus = {html doi abstract},
+  localfile = {papers/Blum.1967.ATF.pdf},
+  title = {{A} {T}ransformation for {E}xtracting {N}ew {D}escriptors of
+           {S}hape},
+  address = {Cambridge},
+  publisher = {MIT Press},
+  year = {1967},
+  pages = {362--380},
+}
+
+@article{chazal2005lambda,
+  title={The “$\lambda$-medial axis”},
+  author={Chazal, Fr{\'e}d{\'e}ric and Lieutier, Andr{\'e}},
+  journal={Graphical models},
+  volume={67},
+  number={4},
+  pages={304--331},
+  year={2005},
+  publisher={Elsevier}
+}
+
+@article{chazal2008smooth,
+  title={Smooth manifold reconstruction from noisy and non-uniform approximation with guarantees},
+  author={Chazal, Fr{\'e}d{\'e}ric and Lieutier, Andr{\'e}},
+  journal={Computational Geometry},
+  volume={40},
+  number={2},
+  pages={156--170},
+  year={2008},
+  publisher={Elsevier}
+}
+
+@article{brandt1994convergence,
+  title={Convergence and continuity criteria for discrete approximations of the continuous planar skeleton},
+  author={Brandt, Jonathan W},
+  journal={CVGIP: Image Understanding},
+  volume={59},
+  number={1},
+  pages={116--124},
+  year={1994},
+  publisher={Elsevier}
+}
+
+@incollection{miklos2010discrete,
+  title={Discrete scale axis representations for 3D geometry},
+  author={Miklos, Balint and Giesen, Joachim and Pauly, Mark},
+  booktitle={ACM SIGGRAPH 2010 papers},
+  pages={1--10},
+  year={2010}
+}
+
+@article{pan2019q,
+  title={Q-MAT+: An error-controllable and feature-sensitive simplification algorithm for medial axis transform},
+  author={Pan, Yiling and Wang, Bin and Guo, Xiaohu and Zeng, Hua and Ma, Yuexin and Wang, Wenping},
+  journal={Computer Aided Geometric Design},
+  volume={71},
+  pages={16--29},
+  year={2019},
+  publisher={Elsevier}
+}
+
+@inproceedings{dou2022coverage,
+  title={Coverage axis: Inner point selection for 3d shape skeletonization},
+  author={Dou, Zhiyang and Lin, Cheng and Xu, Rui and Yang, Lei and Xin, Shiqing and Komura, Taku and Wang, Wenping},
+  booktitle={Computer Graphics Forum},
+  volume={41},
+  number={2},
+  pages={419--432},
+  year={2022},
+  organization={Wiley Online Library}
+}
+
+@inproceedings{wang2024coverage,
+  title={Coverage axis++: Efficient inner point selection for 3D shape skeletonization},
+  author={Wang, Zimeng and Dou, Zhiyang and Xu, Rui and Lin, Cheng and Liu, Yuan and Long, Xiaoxiao and Xin, Shiqing and Komura, Taku and Yuan, Xiaoming and Wang, Wenping},
+  booktitle={Computer Graphics Forum},
+  volume={43},
+  number={5},
+  pages={e15143},
+  year={2024},
+  organization={Wiley Online Library}
+}
+
+@article{wang2022computing,
+  title={Computing medial axis transform with feature preservation via restricted power diagram},
+  author={Wang, Ningna and Wang, Bin and Wang, Wenping and Guo, Xiaohu},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={41},
+  number={6},
+  pages={1--18},
+  year={2022},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{wang2024mattopo,
+  title     = {MATTopo: Topology-preserving Medial Axis Transform with Restricted Power Diagram},
+  author    = {Wang, Ningna and Huang, Hui and Song, Shibo and Wang, Bin and Wang, Wenping and Guo, Xiaohu},
+  journal   = {ACM Transactions on Graphics (TOG)},
+  year      = {2024},
+  address   = {New York, NY, USA},
+  publisher = {ACM},
+  volume    = {43},
+  number    = {4},
+  url       = {https://doi.org/10.1145/3687763},
+  doi       = {10.1145/3687763},
+  booktitle = {ACM SIGGRAPH Asia 2024 Papers},
+  series    = {SIGGRAPH Asia '24}
+}
+
+@article{gelas2009variational,
+  title={Variational implicit surface meshing},
+  author={Gelas, Arnaud and Valette, S{\'e}bastien and Prost, R{\'e}my and Nowinski, Wieslaw L},
+  journal={Computers \& Graphics},
+  volume={33},
+  number={3},
+  pages={312--320},
+  year={2009},
+  publisher={Elsevier}
+}
+
+@article{mueller2022instant,
+  title={Instant neural graphics primitives with a multiresolution hash encoding},
+  author={M{\"u}ller, Thomas and Evans, Alex and Schied, Christoph and Keller, Alexander},
+  journal={ACM transactions on graphics (TOG)},
+  volume={41},
+  number={4},
+  pages={1--15},
+  year={2022},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{lin2020seg,
+  title={Seg-mat: 3d shape segmentation using medial axis transform},
+  author={Lin, Cheng and Liu, Lingjie and Li, Changjian and Kobbelt, Leif and Wang, Bin and Xin, Shiqing and Wang, Wenping},
+  journal={IEEE transactions on visualization and computer graphics},
+  volume={28},
+  number={6},
+  pages={2430--2444},
+  year={2020},
+  publisher={IEEE}
+}
+
+@inproceedings{tang2019skeleton,
+  title={A skeleton-bridged deep learning approach for generating meshes of complex topologies from single rgb images},
+  author={Tang, Jiapeng and Han, Xiaoguang and Pan, Junyi and Jia, Kui and Tong, Xin},
+  booktitle={Proceedings of the ieee/cvf conference on computer vision and pattern recognition},
+  pages={4541--4550},
+  year={2019}
+}
+
+@inproceedings{dou2023tore,
+  title={Tore: Token reduction for efficient human mesh recovery with transformer},
+  author={Dou, Zhiyang and Wu, Qingxuan and Lin, Cheng and Cao, Zeyu and Wu, Qiangqiang and Wan, Weilin and Komura, Taku and Wang, Wenping},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision},
+  pages={15143--15155},
+  year={2023}
+}
+
+@inproceedings{yang2021learning,
+  title={Learning dynamics via graph neural networks for human pose estimation and tracking},
+  author={Yang, Yiding and Ren, Zhou and Li, Haoxiang and Zhou, Chunluan and Wang, Xinchao and Hua, Gang},
+  booktitle={Proceedings of the IEEE/CVF conference on computer vision and pattern recognition},
+  pages={8074--8084},
+  year={2021}
+}
+
+@inproceedings{yang2018dmat,
+  title={DMAT: Deformable medial axis transform for animated mesh approximation},
+  author={Yang, Baorong and Yao, Junfeng and Guo, Xiaohu},
+  booktitle={Computer Graphics Forum},
+  volume={37},
+  number={7},
+  pages={301--311},
+  year={2018},
+  organization={Wiley Online Library}
+}
+
+@article{lan2021medial,
+  title={Medial IPC: accelerated incremental potential contact with medial elastics},
+  author={Lan, Lei and Yang, Yin and Kaufman, Danny and Yao, Junfeng and Li, Minchen and Jiang, Chenfanfu},
+  journal={ACM Transactions on Graphics},
+  volume={40},
+  number={4},
+  year={2021}
+}
+
+@article{noma2024surface,
+  title={Surface-Filling Curve Flows via Implicit Medial Axes},
+  author={Noma, Yuta and Sell{\'a}n, Silvia and Sharp, Nicholas and Singh, Karan and Jacobson, Alec},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={43},
+  number={4},
+  pages={1--12},
+  year={2024},
+  publisher={ACM New York, NY, USA}
+}
+
+
+@inproceedings{
+    chen2025mind,
+    title={{MIND}: Material Interface Generation from {UDF}s for Non-Manifold Surface Reconstruction},
+    author={Xuhui Chen and Fei Hou and Wencheng Wang and Hong Qin and Ying He},
+    booktitle={The Thirty-ninth Annual Conference on Neural Information Processing Systems},
+    year={2025},
+    url={https://openreview.net/forum?id=4lR9OhAisI}
+}
+
+@article{ipsr,
+author = {Hou, Fei and Wang, Chiyu and Wang, Wencheng and Qin, Hong and Qian, Chen and He, Ying},
+title = {Iterative poisson surface reconstruction (iPSR) for unoriented points},
+year = {2022},
+issue_date = {July 2022},
+volume = {41},
+number = {4},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {128},
+numpages = {13},
+}
+
+@article{dwg,
+author = {Liu, Weizhou and Li, Jiaze and Chen, Xuhui and Hou, Fei and Xin, Shiqing and Wang, Xingce and Wu, Zhongke and Qian, Chen and He, Ying},
+title = {Diffusing Winding Gradients (DWG): A Parallel and Scalable Method for 3D Reconstruction from Unoriented Point Clouds},
+year = {2025},
+issue_date = {April 2025},
+volume = {44},
+number = {2},
+journal = {ACM Trans. Graph.},
+month = apr,
+articleno = {19},
+numpages = {18},
+}
+
+@ARTICLE{dcudf2,
+author={Chen, Xuhui and Yu, Fugang and Hou, Fei and Wang, Wencheng and Zhang, Zhebin and He, Ying},
+journal={ IEEE Transactions on Visualization and Computer Graphics },
+title={{ DCUDF2: Improving Efficiency and Accuracy in Extracting Zero Level Sets From Unsigned Distance Fields }},
+year={2025},
+volume={31},
+number={10},
+pages={9052-9065},
+month=oct}
+
+@inproceedings{petrov2024gem3d,
+  title={GEM3D: GEnerative Medial Abstractions for 3D Shape Synthesis},
+  author={Petrov, Dmitry and Goyal, Pradyumn and Thamizharasan, Vikas and Kim, Vladimir and Gadelha, Matheus and Averkiou, Melinos and Chaudhuri, Siddhartha and Kalogerakis, Evangelos},
+  booktitle={ACM SIGGRAPH 2024 Conference Papers},
+  pages={1--11},
+  year={2024}
+}
+
+@article{zhou2015generalized,
+  title={Generalized cylinder decomposition.},
+  author={Zhou, Yang and Yin, Kangxue and Huang, Hui and Zhang, Hao and Gong, Minglun and Cohen-Or, Daniel},
+  journal={ACM Trans. Graph.},
+  volume={34},
+  number={6},
+  pages={171--1},
+  year={2015}
+}
+
+@article{lan2020medial,
+  title={Medial elastics: Efficient and collision-ready deformation via medial axis transform},
+  author={Lan, Lei and Luo, Ran and Fratarcangeli, Marco and Xu, Weiwei and Wang, Huamin and Guo, Xiaohu and Yao, Junfeng and Yang, Yin},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={39},
+  number={3},
+  pages={1--17},
+  year={2020},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{yang2020p2mat,
+  title={P2MAT-NET: Learning medial axis transform from sparse point clouds},
+  author={Yang, Baorong and Yao, Junfeng and Wang, Bin and Hu, Jianwei and Pan, Yiling and Pan, Tianxiang and Wang, Wenping and Guo, Xiaohu},
+  journal={Computer Aided Geometric Design},
+  volume={80},
+  pages={101874},
+  year={2020},
+  publisher={Elsevier}
+}
+
+@inproceedings{lin2021point2skeleton,
+  title={Point2skeleton: Learning skeletal representations from point clouds},
+  author={Lin, Cheng and Li, Changjian and Liu, Yuan and Chen, Nenglun and Choi, Yi-King and Wang, Wenping},
+  booktitle={Proceedings of the IEEE/CVF conference on computer vision and pattern recognition},
+  pages={4277--4286},
+  year={2021}
+}
+
+@article{ge2023point2mm,
+  title={Point2MM: Learning medial mesh from point clouds},
+  author={Ge, Mengyuan and Yao, Junfeng and Yang, Baorong and Wang, Ningna and Chen, Zhonggui and Guo, Xiaohu},
+  journal={Computers \& Graphics},
+  volume={115},
+  pages={511--521},
+  year={2023},
+  publisher={Elsevier}
+}
+
+@article{Clemot2023neural,
+  title={Neural skeleton: Implicit neural representation away from the surface},
+  author={Cl{\'e}mot, Matt{\'e}o and Digne, Julie},
+  journal={Computers \& Graphics},
+  volume={114},
+  pages={368--378},
+  year={2023},
+  publisher={Elsevier}
+}
+@inproceedings{chen2019learning,
+  title={Learning implicit fields for generative shape modeling},
+  author={Chen, Zhiqin and Zhang, Hao},
+  booktitle={Proceedings of the IEEE/CVF conference on computer vision and pattern recognition},
+  pages={5939--5948},
+  year={2019}
+}
+@inproceedings{park2019deepsdf,
+  title={Deepsdf: Learning continuous signed distance functions for shape representation},
+  author={Park, Jeong Joon and Florence, Peter and Straub, Julian and Newcombe, Richard and Lovegrove, Steven},
+  booktitle={Proceedings of the IEEE/CVF conference on computer vision and pattern recognition},
+  pages={165--174},
+  year={2019}
+}
+
+@inproceedings{garland1997surface,
+  title={Surface simplification using quadric error metrics},
+  author={Garland, Michael and Heckbert, Paul S},
+  booktitle={Proceedings of the 24th annual conference on Computer graphics and interactive techniques},
+  pages={209--216},
+  year={1997}
+}
+
+@inproceedings{tagliasacchi20163d,
+  title={3d skeletons: A state-of-the-art report},
+  author={Tagliasacchi, Andrea and Delame, Thomas and Spagnuolo, Michela and Amenta, Nina and Telea, Alexandru},
+  booktitle={Computer Graphics Forum},
+  volume={35},
+  number={2},
+  pages={573--597},
+  year={2016},
+  organization={Wiley Online Library}
+}
+
+@article {Dpoints15, 
+title = {Deep Points Consolidation}, 
+author = {Shihao Wu and and Hui Huang and Minglun Gong and Matthias Zwicker and Daniel Cohen-Or}, 
+journal = {ACM Transactions on Graphics (Proc. of SIGGRAPH Asia)}, 
+volume = {34}, 
+number = {6}, 
+pages = {176:1--176:13}, 
+year = {2015},
+}
+@article{huang2024surface,
+  title={Surface reconstruction from point clouds: A survey and a benchmark},
+  author={Huang, Zhangjin and Wen, Yuxin and Wang, Zihao and Ren, Jinjuan and Jia, Kui},
+  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  year={2024},
+  publisher={IEEE}
+}
+@inproceedings{koch2019abc,
+  title={Abc: A big cad model dataset for geometric deep learning},
+  author={Koch, Sebastian and Matveev, Albert and Jiang, Zhongshi and Williams, Francis and Artemov, Alexey and Burnaev, Evgeny and Alexa, Marc and Zorin, Denis and Panozzo, Daniele},
+  booktitle={Proceedings of the IEEE/CVF conference on computer vision and pattern recognition},
+  pages={9601--9611},
+  year={2019}
+}
+@article{zhou2016thingi10k,
+  title={Thingi10k: A dataset of 10,000 3d-printing models},
+  author={Zhou, Qingnan and Jacobson, Alec},
+  journal={arXiv preprint arXiv:1605.04797},
+  year={2016}
+}
+@article{huang2019variational,
+  title={Variational implicit point set surfaces},
+  author={Huang, Zhiyang and Carr, Nathan and Ju, Tao},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={38},
+  number={4},
+  pages={1--13},
+  year={2019},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{berger2013benchmark,
+  title={A benchmark for surface reconstruction},
+  author={Berger, Matthew and Levine, Joshua A and Nonato, Luis Gustavo and Taubin, Gabriel and Silva, Claudio T},
+  journal={ACM Transactions on Graphics (TOG)},
+  volume={32},
+  number={2},
+  pages={1--17},
+  year={2013},
+  publisher={ACM New York, NY, USA}
+}
+
+@article{Kazhdan2013,
+  title={Screened poisson surface reconstruction},
+  author={Kazhdan, Michael and Hoppe, Hugues},
+  journal={ACM Transactions on Graphics (ToG)},
+  volume={32},
+  number={3},
+  pages={1--13},
+  year={2013},
+  publisher={ACM New York, NY, USA}
+}
+
+@Article{Ju2002,
+  author  = {Ju, Tao and Losasso, Frank and Schaefer, Scott and Warren, Joe},
+  journal = {ACM Trans. Graph.},
+  title   = {Dual Contouring of Hermite Data},
+  year    = {2002},
+  number  = {3},
+  pages   = {339--346},
+  volume  = {21},
+}
