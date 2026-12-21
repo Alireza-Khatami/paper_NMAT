@@ -1,0 +1,364 @@
+\section{Experiments}
+\label{sec:exp}
+
+In this section, we show quantitative and qualitative evaluations of the proposed method. We implemented our algorithm in C++ and CUDA, using Geogram~\cite{levy2015geogram} for linear algebra routines. We ran our experiments on a computer with a 3.60GHz Intel(R) Core(TM) i7-9700K CPU, NVIDIA GeForce RTX 2080 Ti GPU, and 32 GB memory. 
+% All models used in this paper are from the ABC dataset~\cite{koch2019abc} and their sizes are normalized to the $[0, 1000]^3$ range. 
+We ran our method on the first $100$ models in the ABC dataset~\cite{koch2019abc} under the \textit{10k/test} folder using $2048$ as the number of mesh vertices, same as MATFP~\cite{2022MATFP}. We also test our method on $14$ organic models with various topology. All model sizes are normalized to the $[0, 1000]^3$ range. We use fTetwild~\cite{hu2020ftetwild} for computing the initial tetrahedral mesh from triangle mesh with parameters $l=0.5$. Our \href{https://github.com/ningnawang/MATTopo}{\violet{code \ExternalLink}} is available at \href{https://ningnawang.github.io/projects/2024_mattopo/}{\violet{our project website \ExternalLink}}, and the generated medial mesh can be viewed using the tool \href{https://github.com/songshibo/blender-mat-addon}{\violet{blender-mat-addon \ExternalLink}}~\cite{blender-mat-addon}.
+
+\paragraph{Evaluation Metrics.}
+We use the \textit{Euler characteristics} $\euler$ as the topology measures for the generated medial mesh, and show the ground truth Euler characteristic of the input shape as `GT $\euler$'.
+We compute the Euler characteristic using $\euler = V - E + F - C$, where $V$ is the number of vertices, $E$ is the number of edges, $F$ is the number of faces, and $C$ is the number of volumetric cells. In our experiment, we consider only tetrahedrons as the 3D-complex cells for $C$. 
+We use the two-sided Hausdorff distance error $\hd$ to measure the the surface reconstruction accuracy using the generated medial meshes. $\hd^1$ is the one-sided Hausdorff distance from the original surface to the surface reconstructed from MAT, and $\hd^2$ is the distance in reverse side. All Hausdorff distances are evaluated as percentages of the distance over the diagonal lengths of the models' bounding box. The $\hd^{max}$ is the maximum of $\hd^1$ and $\hd^2$. We show $\#s$ as the number of medial spheres for the medial meshes generated from each method, and use $\#t$ as the number of tets in the input tetrahedral mesh. 
+
+\subsection{Comparison with MATFP Method}
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=0.9\linewidth]{figs/comp/comp_topo_11790.jpg}
+    \put(6, 64){\textbf{(a)} Input}
+    \put(33, 70){{\footnotesize GT $\euler$=0}}
+    \put(60, 64){\textbf{(b)} PC}
+    \put(83, 71){{\footnotesize $\#s=18k$}}
+    \put(83, 68){{\footnotesize \red{$\mathbf{\euler=32}$}}}
+    \put(6, 30){\textbf{(c)} SAT}
+    \put(33, 38){{\footnotesize $\#s=25k$}}
+    \put(33, 35){{\footnotesize \red{$\mathbf{\euler=8}$}}}
+    \put(61, 30){\textbf{(d)} VC}
+    \put(83, 38){{\footnotesize $\#s=30k$}}
+    \put(83, 35){{\footnotesize $\mathbf{\euler=0}$}}
+    \put(5, -3){\textbf{(e)} MATFP}
+    \put(33, 5){{\footnotesize $\#s=17k$}}
+    \put(33, 2){{\footnotesize \red{$\mathbf{\euler=2}$}}}
+    \put(59, -3){\textbf{(f)} Ours}
+    \put(83, 5){{\footnotesize $\#s=3.5k$}}
+    \put(83, 2){{\footnotesize $\mathbf{\euler=0}$}}
+    % \put(48, -3){\textbf{(b)}}
+    % \put(83, -3){\textbf{(c)}}
+    \end{overpic}
+    \caption{Qualitative comparison of topology preservation between our method and MATFP~\cite{2022MATFP},  PC~\cite{amenta2001power},  SAT~\cite{miklos2010sat}, and VC~\cite{yan2018voxel}. The ground truth \textit{Euler characteristic} $\euler$ is shown in (a), and $\#s$ represents the number of medial spheres generated.}
+    \label{fig:comp_topo}
+    % \vspace{-5pt}
+\end{figure}
+
+
+We compare our method with MATFP~\cite{2022MATFP} regarding the topology preservation. To our best knowledge, MATFP is the state-of-the-art method for computing medial axis of CAD models, which preserves both external and internal features. However, it also has a clear drawback with no guarantee of topology preservation for the generated medial mesh w.r.t. the input model. The key advantage of our method is its ability in preserving the topology, while maintaining the ability to capture external and internal features. We show the Euler characteristic $\euler$ in Table~\ref{tab:comp_euler} for those models that the output of MATFP deviates from the GT $\euler$. Our method, on the contrary, can preserve the topology while keeping a competitive reconstruction quality. 
+
+Beside preserving topology, our method also generates almost $10$ times less number of medial spheres $\#s$ than MATFP in the final medial mesh, shown in  Table~\ref{tab:comp_euler} and Fig~\ref{fig:comp_topo}. MATFP favors preserving external or internal features 
+by adding as many feature spheres as possible during each step. This will inevitable result in a large number of medial spheres, mostly redundant, in the generated medial mesh. Owing to the proposed adaptive refinement strategy, our method can add only few (even single) number of new medial spheres at each iteration and update the RPD partially using GPU. Each updated partial RPD will change the medial mesh connectivity within the corresponding local regions, as dual of volumetric RPD. These newly added medial spheres may already satisfy the criteria for local structures, thus avoiding other similar spheres (\ie spheres with similar centers and radii) to be inserted. 
+
+Since we use the same feature preservation strategy as MATFP, our methods shows comparable if not better reconstruction quality, as shown in Table~\ref{tab:comp_euler} and Fig.~\ref{fig:comp_recon}. More visualizations are shown in Fig.~\ref{fig:mattopo_results}. Specifically, we use $\geoerror=0.6$ for models shown in Fig~\ref{fig:comp_recon}. For more detailed statistics, please refer to the Supplementary Document. 
+
+
+\begin{table}[!t]
+\small
+\caption{Quantitative comparison on topology preservation with MATFP~\cite{2022MATFP}. $\#s$ is the number of generated medial spheres. $\hd^{max}$ is the two-sided Hausdorff Distance between the original surface and reconstruction, as maximum of $\hd^1$ and $\hd^2$ described in Sec.~\ref{sec:exp}. We show the Euler characteristic as $\euler$ and ground truth as `GT $\euler$'. Comparing to MATFP which has no guarantee of homotopy equivalence, our method gives correct Euler characteristic with lower number of generated medial spheres and competitive reconstruction quality.}
+% \vspace{-10 pt}
+\begin{center}
+\scalebox{1}{
+\begin{tabular}{c||c|c|c||c|c|c}
+\hline
+Model ID& \multicolumn{3}{c||}{MATFP} & \multicolumn{3}{c}{Ours} \\
+(GT $\euler$) & $\#s$ & $\epsilon^{max}$ & $\euler$ & $\#s$ & $\epsilon^{max}$ & $\euler$ \\
+\hline
+549 (-6)&  21k&1.282&-5&     
+$7.2k^{\star}$&\textbf{1.077}&\textbf{-6} \\
+
+4123 (-3)&  17k&3.799&-1&    
+$5.1k^{\star}$&\textbf{1.095}&\textbf{-3}  \\ 
+
+5227 (-5)&  12k&\textbf{0.442}&5&      
+$3.2k^{\star}$&1.419&\textbf{-5} \\
+
+8315 (-4)&  11k&3.351&-2&     
+$1.5k^{\star}$&\textbf{1.481}&\textbf{-4} \\
+
+8964 (-72)&  25k&\textbf{0.251}&-37&  
+$8.7k^{\star}$&0.753&\textbf{-72} \\
+
+10836 (-1)&  3k&\textbf{1.067}&1&      
+$2.7k^{\star}$&1.496&\textbf{-1}  \\ 
+
+11299 (-24)& 19k&2.324&-13&   
+$5.8k^{\star}$&\textbf{0.961}&\textbf{-24} \\
+
+11790 (0)&   17k&1.79&2&     
+$5.3k^{\star}$&\textbf{0.819}&\textbf{0}  \\
+
+11835 (0)&    21k&2.252&-16&  
+$5.4k^{\star}$&\textbf{1.015}&\textbf{0} \\
+
+13026 (-4)&   26k&2.203&-2&    
+$10k^{\star}$&\textbf{1.241}&\textbf{-4}  \\  
+
+13607 (-13)&   19k&\textbf{0.956}&-19&    
+$7.3k^{\star}$&1.486&\textbf{-13}  \\ 
+
+14621 (-3)&   34k&2.812&-9&    
+$12k^{\star}$&\textbf{0.982}&\textbf{-3}  \\ 
+
+15094 (-8)&   35k&\textbf{1.045}&-4&    
+$7.2k^{\star}$&1.462&\textbf{-8}  \\ 
+\hline
+\end{tabular}}
+\end{center}
+\label{tab:comp_euler}
+% \vspace{-5 pt}
+\end{table}
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/comp/comp_feature_xurui.jpg}
+    \put(6, 64){\textbf{(a)} Input}
+    \put(32, 70){{\footnotesize GT $\euler$=-8}}
+    \put(59, 64){\textbf{(b)} PC}
+    \put(83, 71){{\footnotesize $\#s=23k$}}
+    \put(83, 68){{\footnotesize \red{$\mathbf{\euler=52k}$}}}
+    \put(6, 30){\textbf{(c)} SAT}
+    \put(32, 37){{\footnotesize $\#s=32k$}}
+    \put(33, 34){{\footnotesize \red{$\mathbf{\euler=1}$}}}
+    \put(59, 30){\textbf{(d)} VC}
+    \put(83, 38){{\footnotesize $\#s=69k$}}
+    \put(83, 35){{\footnotesize $\mathbf{\euler=-8}$}}
+    \put(5, -3){\textbf{(e)} MATFP}
+    \put(33, 3){{\footnotesize $\#s=25k$}}
+    \put(33, 0){{\footnotesize \red{$\mathbf{\euler=-7}$}}}
+    \put(59, -3){\textbf{(f)} Ours}
+    \put(83, 3){{\footnotesize $\#s=3k$}}
+    \put(83, 0){{\footnotesize $\mathbf{\euler=-8}$}}
+    \end{overpic}
+    \caption{Comparison of the medial feature and topology preservation ability between our method and PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat},  VC~\cite{yan2018voxel}, and  MATFP~\cite{2022MATFP}. Our method can not only preserve medial features, but also output the correct topology of the medial mesh.}
+    \label{fig:comp_feature}
+\end{figure}
+
+
+\subsection{Comparison with PC, SAT, and VC Methods}
+
+We compare our method with three classical methods for approximating medial axis, including two point-cloud-based methods -- PC (Power Crust~\cite{amenta2001power}) and SAT (Scaled Axis Transform~\cite{miklos2010sat}), and one voxel-based method VC (Voxel Cores~\cite{yan2018voxel}), regarding feature and topology preservation quality (Fig~\ref{fig:comp_feature}), and surface reconstruction quality from the generated medial mesh (Fig~\ref{fig:comp_recon}).
+
+
+We test the PC~\cite{amenta2001power} method using two different sampling densities, and experiment SAT~\cite{miklos2010sat} method using two values of sampling parameter: $\delta=0.04$ and $\delta=0.03$ in Fig~\ref{fig:comp_recon}, and set the scale parameter as default $1.0$ in all experiments. Similar to all other point-cloud-based methods, the quality of medial mesh generated would improve when the surface sampling density increases. However, these two methods generate medial meshes that are not thin with large number of flat tetrahedrons, and their Euler characteristic $\euler$ varies as shown in Fig~\ref{fig:comp_topo}, \ie $\euler=32$ and $\euler=8$ respectively. In addition, they cannot preserve any medial features, both externally and internally, as shown in Fig~\ref{fig:comp_feature}.
+
+We also compare with VC~\cite{yan2018voxel} method regarding the reconstruction quality and the feature preservation quality of generated medial mesh. We use two voxel sizes $2^8$ and $2^9$ with pruning parameters $\lambda=0.03$, shown in Fig~\ref{fig:comp_recon}. Even though VC can output the topologically-correct medial mesh, it requires large number of medial spheres for outputting a smooth structure around the internal features, almost $10$ times more than our method (\ie $30k$ in Fig~\ref{fig:comp_topo}). This is due to the fact that VC controls the sampling globally based on the size of the voxels. Smaller voxel size would generates denser medial spheres. It cannot, however, directly control the sampling rate of medial spheres as needed. We also found that the medial mesh generated from VC shrinks more as the value of pruning parameter increases, which will result in a more rounded reconstruction result around the external features. 
+
+
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/comp/comp_recon.jpg}
+    \put(23, 98){PC-1}
+    \put(23, 90){{\footnotesize $\epsilon^1=1.581\%$}}
+    \put(23, 88){{\footnotesize $\epsilon^2=1.321\%$}}
+    \put(23, 86){{\footnotesize $\#s=8k$}}
+    \put(61, 98){PC-2}
+    \put(60, 90){{\footnotesize $\epsilon^1=0.998\%$}}
+    \put(60, 88){{\footnotesize $\epsilon^2=0.715\%$}}
+    \put(60, 86){{\footnotesize $\#s=22k$}}
+    \put(23, 73){SAT-0.04}
+    \put(23, 65){{\footnotesize $\epsilon^1=3.756\%$}}
+    \put(23, 63){{\footnotesize $\epsilon^2=3.719\%$}}
+    \put(23, 61){{\footnotesize $\#s=7k$}}
+    \put(61, 73){SAT-0.03}
+    \put(60, 65){{\footnotesize $\epsilon^1=1.557\%$}}
+    \put(60, 63){{\footnotesize $\epsilon^2=2.723\%$}}
+    \put(60, 61){{\footnotesize $\#s=12k$}}
+    \put(25, 48){VC-$2^8$}
+    \put(23, 40){{\footnotesize $\epsilon^1=1.597\%$}}
+    \put(23, 38){{\footnotesize $\epsilon^2=2.485\%$}}
+    \put(23, 36){{\footnotesize $\#s=16k$}}
+    \put(63, 48){VC-$2^9$}
+    \put(60, 40){{\footnotesize $\epsilon^1=0.756\%$}}
+    \put(60, 38){{\footnotesize $\epsilon^2=1.384\%$}}
+    \put(60, 36){{\footnotesize $\#s=59k$}}
+    \put(25, 23){MATFP}
+    \put(23, 15){{\footnotesize $\epsilon^1=0.624\%$}}
+    \put(23, 13){{\footnotesize $\epsilon^2=0.435\%$}}
+    \put(23, 11){{\footnotesize $\#s=7k$}}
+    \put(63, 23){Ours}
+    \put(60, 15){{\footnotesize $\mathbf{\epsilon^1=0.543\%}$}}
+    \put(60, 13){{\footnotesize $\epsilon^2=0.467\%$}}
+    \put(60, 11){{\footnotesize $\mathbf{\#s=1.5k}$}}
+    \end{overpic}
+    \caption{Qualitative comparison of the medial mesh and the reconstructed mesh among ours and  PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat},  VC~\cite{yan2018voxel}, and  MATFP~\cite{2022MATFP}. Here $\epsilon^1$ and $\epsilon^2$ are the Hausdorff distance errors described in Sec~\ref{sec:exp}. 
+    %Our method shows comparable (if not better) reconstruct ability as MATFP, much better than PC, SAT and VC regarding CAD models.
+    % and $\#s$ is the number of medial spheres in the generated medial mesh.
+    }
+    \label{fig:comp_recon}
+\end{figure}
+
+
+
+
+
+
+\subsection{Comparisons on Organic Models} 
+
+We also test our method on $12$ organic models, and compare it with PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, VC~\cite{yan2018voxel} and MATFP~\cite{2022MATFP}. We show the visual and quantitative comparison in Fig.~\ref{fig:comp_non_cad}. More statistics can be found in Table.~3 of the Supplementary Material. 
+
+
+
+We experiment SAT using the sampling parameter $\delta=0.03$ and set the scale parameter as default value $1.0$. We compare with the VC using the voxel size $2^8$ and the pruning parameter $\lambda=0.03$. For our method, we set $\geoerror=1.5$ for all organic models tested.
+
+We have found that our method normally generates similar reconstruction accuracy with much fewer medial spheres (\ie PC $14k$, SAT $17k$, VC $36k$, MATFP $11k$, and ours $4k$ for the `Fertility' model). Our method can also maintain the topology and thinness property of the 3D medial axis w.r.t. the input shape, same as VC (\ie PC $35k$, SAT $7$, VC $1$, MATFP $4$, and ours $1$ for the Euler characteristic $\euler$ of `Rozy' model). 
+
+
+% \begin{figure}[h!]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/comp/ablation_fix_geo.pdf}
+%     \put(6, 57){\textbf{(a) $\geoerror=1.5$} }
+%     % \put(6, 57){\textbf{(a) w/o $\geoerror$} }
+%     \put(8, 53){{\footnotesize $\delta^1=1.48\%$}}
+%     \put(8, 50){{\footnotesize $\delta^2=1.13\%$}}
+%     \put(8, 47){{\footnotesize $\#s=1.5k$}}
+%     \put(6, 14){\textbf{(b) $\geoerror=0.6$} }
+%     \put(8, 10){{\footnotesize $\delta^1=0.47\%$}}
+%     \put(8, 7){{\footnotesize $\delta^2=0.58\%$}}
+%     \put(8, 4){{\footnotesize $\#s=6.2k$}}
+%     \end{overpic}
+%     \caption{Ablation study on geometric error bound $\geoerror$. We use two different error bounds: (a) $\geoerror=1.5$ and (b) $\geoerror=0.6$. Smaller error bound can generate a medial mesh with smoother features which results in a better reconstruction quality. }
+%     \label{fig:ablation_fix_geo}
+%     % \vspace{-10pt}
+% \end{figure}
+
+
+% \begin{figure*}[h!]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/comp/comp_non_cad_revision.pdf}
+%     \end{overpic}
+%     \caption{Comparison with PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, VC~\cite{yan2018voxel} and MATFP~\cite{2022MATFP} on three organic models. We show the generated medial mesh and the color-coded distribution of two-sided Hausdorff errors between the input surface and the reconstructed surface. Here, $s$ is the number of generated medial spheres. And $\euler$ is the Euler characteristic of the computed medial mesh, where a wrong number is shown in red. $\epsilon^{max}$ is the maximum of two-sided Hausdorff error, as the best result shown in green and the second best shown with underline.}
+%     \label{fig:comp_non_cad}
+%     % \vspace{-10pt}
+% \end{figure*}
+
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+
+\paragraph{Geometric Error Bound $\geoerror$}
+\label{sec:ablation_bound}
+
+
+
+One important parameter used in our method is the user-defined geometric error bound $\geoerror$, which controls the one-sided reconstruction accuracy (from input surface to the reconstructed mesh). Here the error is measured by the distance from surface samples to the enveloping volume of the medial mesh. Similar to Hausdorff distance described in Sec~\ref{sec:exp}, this error is also scaled based on the diagonal length of the shape's bounding box. We show the effect of two different values of the parameter $\geoerror$ in Fig.~\ref{fig:ablation_fix_geo}. A smaller value of $\geoerror$ would generate a smoother medial mesh around non-feature regions, as more non-feature spheres are sampled. It can also reduce the non-smooth connections on medial features, either external or internal ones (see the black and red curves respectively in Fig.~\ref{fig:ablation_fix_geo}). As a result, a smaller error bound will inevitability output a reconstructed mesh with better quality. 
+
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/comp/ablation_fix_geo.jpg}
+    \put(6, 57){\textbf{(a) $\geoerror=1.5$} }
+    % \put(6, 57){\textbf{(a) w/o $\geoerror$} }
+    \put(8, 53){{\footnotesize $\delta^1=1.48\%$}}
+    \put(8, 50){{\footnotesize $\delta^2=1.13\%$}}
+    \put(8, 47){{\footnotesize $\#s=1.5k$}}
+    \put(6, 14){\textbf{(b) $\geoerror=0.6$} }
+    \put(8, 10){{\footnotesize $\delta^1=0.47\%$}}
+    \put(8, 7){{\footnotesize $\delta^2=0.58\%$}}
+    \put(8, 4){{\footnotesize $\#s=6.2k$}}
+    \end{overpic}
+    \caption{Ablation study on geometric error bound $\geoerror$. We use two different error bounds: (a) $\geoerror=1.5$ and (b) $\geoerror=0.6$. Smaller error bound can generate a medial mesh with smoother features which results in a better reconstruction quality. }
+    \label{fig:ablation_fix_geo}
+    % \vspace{-10pt}
+\end{figure}
+
+
+
+% \begin{figure}[h!]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/comp/ablation_fix_geo.pdf}
+%     \put(6, 57){\textbf{(a) $\geoerror=1.5$} }
+%     % \put(6, 57){\textbf{(a) w/o $\geoerror$} }
+%     \put(8, 53){{\footnotesize $\delta^1=1.48\%$}}
+%     \put(8, 50){{\footnotesize $\delta^2=1.13\%$}}
+%     \put(8, 47){{\footnotesize $\#s=1.5k$}}
+%     \put(6, 14){\textbf{(b) $\geoerror=0.6$} }
+%     \put(8, 10){{\footnotesize $\delta^1=0.47\%$}}
+%     \put(8, 7){{\footnotesize $\delta^2=0.58\%$}}
+%     \put(8, 4){{\footnotesize $\#s=6.2k$}}
+%     \end{overpic}
+%     \caption{Ablation study on geometric error bound $\geoerror$. We use two different error bounds: (a) $\geoerror=1.5$ and (b) $\geoerror=0.6$. Smaller error bound can generate a medial mesh with smoother features which results in a better reconstruction quality. }
+%     \label{fig:ablation_fix_geo}
+%     \vspace{-10pt}
+% \end{figure}
+
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/comp/ablation_init.jpg}
+    \put(9, -2){\textbf{(a)}}
+    \put(44, -2){\textbf{(b)}}
+    \put(78, -2){\textbf{(c)}}
+    % (a)
+    \put(22, 50){$\#t=7k$}
+    \put(22, 45){$\#s_{init}=200$}
+    \put(23, 40){$\euler=-7$}
+    \put(23, 12){{\footnotesize $\delta^1=1.32\%$}}
+    \put(23, 8){{\footnotesize $\delta^2=1.25\%$}}
+    \put(23, 4){{\footnotesize $\#s=10k$}}
+    \put(23, 0){{\footnotesize $T=639s$}}
+    % (b)
+    \put(56, 50){\underline{$\#t=10k$}}
+    \put(55, 45){$\#s_{init}=200$}
+    \put(56, 40){$\euler=-7$}
+    \put(56, 12){{\footnotesize $\delta^1=1.16\%$}}
+    \put(56, 8){{\footnotesize $\delta^2=1.02\%$}}
+    \put(56, 4){{\footnotesize $\#s=10k$}}
+    \put(56, 0){{\footnotesize $T=662s$}}
+    % (c)
+    \put(89, 50){$\#t=7k$}
+    \put(89, 45){\underline{$\#s_{init}=1k$}}
+    \put(90, 40){$\euler=-7$}
+    \put(89, 12){{\footnotesize $\delta^1=1.42\%$}}
+    \put(89, 8){{\footnotesize $\delta^2=1.14\%$}}
+    \put(89, 4){{\footnotesize $\#s=9k$}}
+    \put(89, 0){{\footnotesize $T=357s$}}
+    \end{overpic}
+    \caption{Ablation study on two initialization parameters: (1) $\#t$ as the number of tets in the input tetrahedral mesh; (2) $\#s_{init}$ as the number of initial spheres. The base case (a) uses $\#s_{init}=200$ and $\#t=7k$. While keeping the same and correct topology (GT genus=$8$, GT $\euler=-7$) and similar reconstruction ability, a higher number of $\#t$ would inevitably increase the running time (b), and a higher number of $\#s_{init}$ may reduce the processing time (c).}
+    \label{fig:ablation_init}
+    % \vspace{-10pt}
+\end{figure}
+
+
+
+\paragraph{Initialization} 
+There are two parameters that may impact our running time. One is $\#t$ as the number of tets in the input tetrahedral mesh; the other is $\#s_{init}$ as the number of initial spheres. We use the `Happy Buddha' model~\cite{dey2007computing} (genus=8) for testing with the error bound $\geoerror=1.5$ and show the results in Fig.~\ref{fig:ablation_init}. Our method can generate the medial mesh with the correct topology ($\euler$=-7) and similar reconstruction quality using different value of $\#t$ and $\#s_{init}$. Increasing $\#t$ (\ie smaller value of `l' parameter of fTetwild~\cite{hu2020ftetwild}) would inevitably make our RPD calculation slower as more `Tet-Cell' clipping steps need to be performed. A larger number of $\#s_{init}$ (\ie use $1k$ than $200$ in Fig.~\ref{fig:ablation_init}) would reduce the processing time.
+
+
+
+% \begin{figure}[h!]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/comp/ablation_init.pdf}
+%     \put(9, -2){\textbf{(a)}}
+%     \put(44, -2){\textbf{(b)}}
+%     \put(78, -2){\textbf{(c)}}
+%     % (a)
+%     \put(22, 50){$\#t=7k$}
+%     \put(22, 45){$\#s_{init}=200$}
+%     \put(23, 40){$\euler=-7$}
+%     \put(23, 12){{\footnotesize $\delta^1=1.32\%$}}
+%     \put(23, 8){{\footnotesize $\delta^2=1.25\%$}}
+%     \put(23, 4){{\footnotesize $\#s=10k$}}
+%     \put(23, 0){{\footnotesize $T=639s$}}
+%     % (b)
+%     \put(56, 50){\underline{$\#t=10k$}}
+%     \put(55, 45){$\#s_{init}=200$}
+%     \put(56, 40){$\euler=-7$}
+%     \put(56, 12){{\footnotesize $\delta^1=1.16\%$}}
+%     \put(56, 8){{\footnotesize $\delta^2=1.02\%$}}
+%     \put(56, 4){{\footnotesize $\#s=10k$}}
+%     \put(56, 0){{\footnotesize $T=662s$}}
+%     % (c)
+%     \put(89, 50){$\#t=7k$}
+%     \put(89, 45){\underline{$\#s_{init}=1k$}}
+%     \put(90, 40){$\euler=-7$}
+%     \put(89, 12){{\footnotesize $\delta^1=1.42\%$}}
+%     \put(89, 8){{\footnotesize $\delta^2=1.14\%$}}
+%     \put(89, 4){{\footnotesize $\#s=9k$}}
+%     \put(89, 0){{\footnotesize $T=357s$}}
+%     \end{overpic}
+%     \caption{Ablation study on two initialization parameters: (1) $\#t$ as the number of tets in the input tetrahedral mesh; (2) $\#s_{init}$ as the number of initial spheres. The base case (a) uses $\#s_{init}=200$ and $\#t=7k$. While keeping the same and correct topology (GT genus=$8$, GT $\euler=-7$) and similar reconstruction ability, a higher number of $\#t$ would inevitably increase the running time (b), and a higher number of $\#s_{init}$ may reduce the processing time (c).}
+%     \label{fig:ablation_init}
+%     \vspace{-10pt}
+% \end{figure}

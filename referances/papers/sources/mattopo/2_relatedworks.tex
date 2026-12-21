@@ -1,0 +1,117 @@
+\section{Related Works}
+\label{sec:related_works}
+
+In this section, we review several representative works for approximating the 3D medial axis. Additionally, since our work relies on the computation of power diagrams in restricted domains, we also review algorithms for computing restricted Voronoi and power diagrams in volumes.
+
+
+\subsection{Medial Axis Computation}
+The approximation of the 3D medial axis mainly falls into three categories. Additionally, there are many regularization methods for pruning noisy branches of the medial axis~\cite{li2015qmat, yan2016erosion, dou2021coverage, wang2024coverage}, which require either an initial approximation of the 3D medial axis or initial candidate inner balls as input.
+Please refer to survey materials~\cite{siddiqi2008medial, tagliasacchi20163d} for further discussion on this topic.
+
+\paragraph{Algebraic methods} 
+These methods tend to create exact and analytic representation of MAT from a given boundary representation while tracing the features of medial axes from the shape boundary inward ($\eg$ seam and junction)~\cite{culver2004exact, milenkovic1993robust, sherbrooke1996algorithm}. However, these methods are algorithmically challenging and computationally expensive due to the need for solving nonlinear systems, which limits their applicability to a simple class of shapes ($\eg$ polyhedron meshes with at most hundreds of faces).
+
+\paragraph{Voxel-based methods} 
+%\sout{attempt to approximate the 3D medial axis by identifying a subset of the voxels which share the similar properties as the medial axis} 
+These methods attempt to approximate the 3D medial axis with a piecewise-constant interpolation based on a uniform sampling (\ie voxels)~\cite{sobiecki2014comparison, saha2016survey, yan2018voxel}. Many voxel-based methods are guided by a Euclidean distance field \cite{rumpf2002continuous, hesselink2008euclidean}, a derived gradient field~\cite{siddiqi2002hamilton}, or more global shape information~\cite{jalba2015unified}. 
+%\sout{These methods, however, requires fine voxel resolution globally in order to meet both the topology and proximity guarantee, where the guidance of local adaptation is missing.}
+% \blue{These methods, however, requires a fine voxel resolution globally in order to approximate 3D medial axis with both the topological guarantee and geometric convergence w.r.t the input shape, as those metrics cannot be evaluated locally. }
+
+\paragraph{Point-cloud-based methods} 
+These methods place sample points around the boundary of the shape and consider either an interior subset of Voronoi diagram of those surface samples or some derivative structures.
+%\sout{consider an interior subset of Voronoi diagram of surface samples placed on or around the shape's boundary.}
+\textit{Sphere-shrinking-based} (SS) methods~\cite{kustra2013, kustra2015} generate maximal inscribed balls (so-called \textit{medial spheres}) from given point clouds with normals using the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink}. 
+\textit{Angle-based filtering methods} ~\cite{amenta2001power, brandt1992continuous, dey2002approximate, dey2004approximating} are approaches to filter the Voronoi diagram and select the subset of Voronoi diagram of the boundary samples that meets an angle criterion. 
+\textit{$\lambda$-medial axis methods} ~\cite{chazal2005lambda, chazal2008smooth} discard a medial sphere if its radius is smaller than a given filtering threshold $\lambda$. 
+The scale axis transform (SAT)~\cite{miklos2010sat} exploits union-of-balls (UoB) and removes spikes while retaining small features by scaling medial spheres.
+% These methods, however, either struggle to preserve the topology of the input shape, 
+%\sout{or requires dense surface sampling to achieve the geometrical and topological convergence.}
+% \blue{or routinely produce errors.}
+% , such as duplicated elements and closed `pockets', so that the Euler characteristic of computed medial surface is not consistent with the input.
+MATFP~\cite{2022MATFP} uses the inner Voronoi vertices as initial sphere centers, then updates those spheres' centers and radii as close as possible to the ground truth (GT), through an energy optimization framework. 
+% To the best of our knowledge, it is the first that attempts to approximate medial axes with non-smooth regions, such as convex sharp edges and corners (so called \textit{external features}), as well as seams and junctions (so called \textit{internal features}). It has, unfortunately, no topological guarantee of the generated medial mesh w.r.t. the input 3D shape.
+
+% None of the above MAT approximation methods 
+% \blue{uses local measures to sample medial spheres adaptively, for either preserving the topological equivalence or reaching a target geometric accuracy}
+% \sout{is equipped with the ability to sample medial spheres adaptively and locally}
+% , without increasing the global supporting structures ($\eg$ voxel resolutions or sampling densities). Comparing with these methods, our method approximates the 3D medial axis adaptively with the preservation of topology and geometry, at the same time shows equally strong ability to preserve both external features and internal features of the medial axis.
+
+
+\begin{table}[h!]
+\caption{Summary of properties for five selected 3D medial axis approximation methods: PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, $\lambda$MA~\cite{chazal2005lambda, chazal2008smooth}, SS~\cite{kustra2013, kustra2015}, VC~\cite{yan2018voxel}, MATFP~\cite{2022MATFP}, and our method. The \checkmark means the property is fulfilled and $\circledcirc$ represents the property is conditionally satisfied.}
+\begin{center}
+\begin{tabular}{ |p{2.1cm}||p{0.4cm}|p{0.5cm}|p{0.5cm}|p{0.3cm}|p{0.3cm}|p{0.9cm}|p{0.5cm}|}
+ \hline
+ Property & PC & $\lambda$MA & SAT & SS & VC & MATFP & Ours\\
+ \hline
+ Homotopy       
+ &$\circledcirc$ &$\circledcirc$ &$\circledcirc$ & &$\circledcirc$ & &\checkmark \\
+ % Invariance     
+ % & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+ Medial Features
+ &$\circledcirc$ &$\circledcirc$ &$\circledcirc$ & &$\circledcirc$ & \checkmark &\checkmark \\
+ Thinness
+ &  &\checkmark  &  &  & \checkmark & \checkmark & \checkmark\\
+ Centeredness   
+ &$\circledcirc$ &$\circledcirc$ &$\circledcirc$ &\checkmark &$\circledcirc$ &\checkmark & \checkmark \\
+ % Smoothness
+ % & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+ % Details 
+ % & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+ % Regularization
+ % &\checkmark  &\checkmark &\checkmark &\checkmark &\checkmark &\checkmark \\
+ Reconstructibility
+ &$\circledcirc$  &$\circledcirc$  &$\circledcirc$ &$\circledcirc$ &$\circledcirc$ &\checkmark &\checkmark \\
+ Scalability
+ &\checkmark &\checkmark  &\checkmark &\checkmark &  & & \\
+ \hline
+\end{tabular}
+\end{center}
+\label{tab:rel_properties}
+\end{table}
+
+We select several representative methods mentioned above, and discuss several important properties of 3D medial axis that are addressed by these methods. The summary is given in Table~\ref{tab:rel_properties}.
+
+
+\paragraph{Homotopy Equivalence} 
+While most existing methods maintain the homotopy equivalence between the extracted 3D medial axis with the input shape, such equivalence is often conditioned on the sampling rate of points on the shape boundary. For example, both the PC~\cite{amenta2001power} method and SAT~\cite{miklos2010sat} method rely on the \textit{$r$-sample} condition measured by the \textit{local feature size} (LFS) as the `sufficiently dense' input sample density. The $\lambda$-medial axis~\cite{chazal2005lambda} is homotopy equivalent to the medial axis when $\lambda$ is less than the weak feature size.
+Similarly, VC~\cite{yan2018voxel} shows that for any voxel sizes smaller than $(2\sqrt{3}/3)r$, the union of voxels is homeomorphic to the original shape. Our method, on the contrary, has no assumption on the sampling density of the input shape in order to preserve the topology of the generated medial mesh. 
+% The per-manifold connectivity strategy proposed by Kustra et al.~\shortcite{kustra2015}, as we called the \textit{sphere-shrinking-based} (SS) method, together with the MATFP method~\cite{2022MATFP}, do not provide any guarantee on the topology of their medial approximation.
+Both the SS method~\cite{kustra2013, kustra2015} and the MATFP method~\cite{2022MATFP} do not provide any guarantee on the topology of their generated medial axis approximation.
+
+\paragraph{Medial Feature Preservation}
+Please refer to Sec.~\ref{sec:pre_ma} for a detailed discussion of the medial sphere classification and medial features (\textit{external features} and \textit{internal features}), which are also intensively discussed in seminal works~\cite{tagliasacchi20163d, kustra2015, 2022MATFP}.
+To the best of our knowledge, MATFP~\cite{2022MATFP} is the first method that attempts to approximate medial axes with non-smooth regions, such as convex sharp edges and corners (so called external features). Our method uses the same strategy for external feature preservation, by placing zero-radius spheres on non-smooth regions, as described in Sec.~\ref{sec:fix_extf_intf}. All other methods mentioned in Table.~\ref{tab:rel_properties} perform poorly in terms of external features preservation.
+Internal features are hidden structure of the shape, which consists of spheres with more than two tangent points on the surface (\ie on seams or junctions). 
+The SS methods~\cite{kustra2013, kustra2015} are not able to preserve internal features. This limitation arises because the sphere-shrinking algorithm only provides medial spheres of type $T_2$ (on sheet), as each sphere is only tangent to two surface points. For medial spheres with more than two tangent points on the surface, such as $T_3$ (on seam) or $T_4$ (on junction), these methods cannot generate spheres that lie on the internal features of the 3D medial axis. 
+The MATFP~\cite{2022MATFP} and our method are able to detect the ill-posed regions where the internal feature spheres (\eg $T3$ or $T4$) are lacking, and use \textit{sphere-optimization} algorithm to insert new spheres.
+All other sampling-based methods (PC, $\lambda$MA, SAT, VC) in Table.~\ref{tab:rel_properties} require dense sampling rate (as discussed above) in order to generate approximated internal feature spheres.
+
+% $\lambda$MA filters samples based on their radius, but suffers from preserve the features at different scales.
+
+\paragraph{Thinness}
+By definition, the 3D medial axis is a thin structure, so the approximated medial mesh should contain no 3-dimensional cells. 
+This property does not hold for PC~\cite{amenta2001power} and SAT~\cite{miklos2010sat}, as their results contain large amounts of `closed pockets'. 
+The per-manifold connectivity strategy proposed by Kustra et al.~\shortcite{kustra2015} does not consider the thinness property of the 3D medial axis. 
+A subset of Voronoi diagram from a sufficiently close and dense noisy sampling, filtered as the $\lambda$MA~\cite{chazal2005lambda,chazal2008smooth} methods, retains the thinness property as no element of this subset is dual to a 0-dimensional vertex. Similarly, the VC~\cite{yan2018voxel} method achieves this thinness because the \textit{voxel core} is a direct consequence of its duality with Delaunay triangulation. 
+Our method follows the same thinning process as MATFP~\cite{2022MATFP} (described in Sec.~\ref{sec:tech_thinning}) to preserve this property. 
+
+\paragraph{Centeredness}
+The PC~\cite{amenta2001power}, $\lambda$MA~\cite{chazal2005lambda, chazal2008smooth}, SAT~\cite{miklos2010sat}, and VC~\cite{yan2018voxel} methods all require a certain sampling density to ensure that the centeredness of the generated medial spheres is preserved. This requirement arises because these methods use inner Voronoi balls as initial candidate spheres and then select a subset of them. However, Voronoi balls often protrude from the surface as they are naturally circumscribed over the sampling points. 
+The MATFP method~\cite{2022MATFP} addresses this by updating and pushing these protruding inner Voronoi balls to be tangential to the surface. Our method inherits this advantage from MATFP and preserves the centeredness property by directly creating medial spheres tangent to at least two points on the surface using the \textit{sphere-shrinking} and \textit{sphere-optimization} algorithms described in Sec.~\ref{sec:tech_sphere_gen}. 
+The SS methods~\cite{kustra2013, kustra2015} can also maintain the centeredness property as they use the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink} to generate spheres tangent to exactly two points on the surface.
+
+
+\paragraph{Reconstructibility}
+Since only the MATFP method~\cite{2022MATFP} and our method take external features (also see the discussion of \textit{Medial Features} above) into account, all other methods shown in Table~\ref{tab:rel_properties} would reconstruct rounded shapes for 3D CAD models with convex sharp edges and corners. Our method also proposes a local geometric metric that can adaptively refine the 3D medial mesh until its enveloping volume, as the main component of the reconstruction, reaches a desired accuracy.
+
+\paragraph{Scalability}
+The VC method~\cite{yan2018voxel} requires fine vwoxel resolution, hence incurring higher computational cost to achieve a comparable geometric accuracy as point-cloud-based methods such as PC~\cite{amenta2001power}, $\lambda$MA~\cite{chazal2005lambda, chazal2008smooth}, and SAT~\cite{miklos2010sat}. Both RPD-based methods in Table~\ref{tab:rel_properties} (MATFP~\cite{2022MATFP} and Ours) requires multiple runs of surface or volumetric RPD computation through the clipping process, which is inevitably more time-consuming than others. Please see Sec.~\ref{sec:limitations} for more discussions.
+
+
+
+\subsection{Restricted Voronoi and Power Diagram in Volumes}
+
+Robust and accurate computation of 3D volumetric RPD is not a trivial task. The classical clipping algorithm~\cite{yan2010efficient} and industrial-quality libraries, such as CGAL~\cite{fabri2009cgal} and Geogram~\cite{levy2015geogram}, are still overly time-consuming to be used in tasks that require frequent iterative RPD computations. Fortunately, recent GPU-based approaches has shown strong ability to compute Voronoi and power diagrams on highly parallel architectures, where the geometry of each Voronoi or power cell can be evaluated independently~\cite{ray2018meshless,liu2020RVD,basselin2021RPD}. Basselin et al.~\shortcite{basselin2021RPD} proposed a method to directly evaluate the integrals over every restricted power cell without computing the combinatorial structure of power diagram explicitly. Since our work requires explicit structure of each power cell, we build upon the `Tet-Cell' strategy proposed by Liu et al.~\shortcite{liu2020RVD}. After discretizing the volume into a tetrahedral mesh~\cite{hu2020ftetwild}, the intersection of a tetrahedron (\textit{tet} for short) with a cell can be calculated in a parallel manner. This parallel GPU-based volumetric RPD implementation reduces the computational cost significantly, $\eg$ from 8s to 0.6s for a model with 10k tets and 10k cells. 
+
+

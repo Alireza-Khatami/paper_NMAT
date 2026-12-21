@@ -1,0 +1,26 @@
+\documentclass[acmtog,authorversion]{acmart}
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+\AtBeginDocument{\providecommand\BibTeX{{Bib\TeX}}}
+
+\begin{document}
+\title{Methodology Draft: A Compact Medial Mesh Predicted by a Neural Network}
+\author{Draft}
+\affiliation{\institution{Neural QMAT}\city{Richardson}\country{USA}}
+\begin{abstract}
+Skeleton of the methodology section. Each subsection states what belongs there, then gives a short draft.
+\end{abstract}
+\begin{CCSXML}
+<ccs2012><concept><concept_id>10010147.10010371.10010396</concept_id><concept_desc>Computing methodologies~Shape modeling</concept_desc><concept_significance>500</concept_significance></concept></ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Shape modeling}
+\keywords{medial axis transform, simplification, correspondence, methodology}
+\maketitle
+
+\input{method}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}

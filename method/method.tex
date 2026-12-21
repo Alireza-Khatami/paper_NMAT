@@ -1,0 +1,243 @@
+% Skeleton of the methodology. Grey italic lines say what belongs in each subsection.
+\newcommand{\plan}[1]{\par\smallskip\noindent{\itshape\small\textcolor{gray}{[Goes here: #1]}}\par\smallskip}
+\newcommand{\Mfine}{\mathcal{M}_{f}}
+\newcommand{\Mcoarse}{\mathcal{M}_{c}}
+\newcommand{\ie}{i.e.,\ }
+
+%==============================================================
+\section{Problem Formulation and Overview}
+%==============================================================
+
+\subsection{Problem Statement}
+
+\plan{the input, the output, and the one property that every later stage serves. Keep it to a page: notation first, then the goal.}
+
+The input is a triangle mesh $S$ of a solid, of any shape, and its structured MAT $\Mfine=(V_f,E_f,F_f,r)$ computed by MATStruct~\cite{wang2025matstruct}: a medial mesh whose vertices carry a sphere $(c_v,r_v)$ and whose faces and edges are grouped into sheets, seams, boundaries and junctions. The fine mesh $\Mfine$ has thousands of spheres; it is spiky, and it is not a manifold, since three or more sheets meet along a seam and sheets end in open borders.
+
+We want a compact medial mesh $\Mcoarse$ that is as compact as possible and keeps every sheet, seam, boundary and junction of $\Mfine$, and a function that gives a sphere for every point of $\Mcoarse$,
+\begin{equation}
+  f_\theta:\ p\in\Mcoarse \;\longmapsto\; \bigl(c(p),\,r(p)\bigr),
+\end{equation}
+such that the union of the predicted spheres rebuilds $S$ accurately. The mesh $\Mcoarse$ carries the structure; the network carries the geometry. Two requirements follow, and they organise the rest of the section. First, a point of $\Mcoarse$ must have a partner on $\Mfine$, otherwise there is nothing to supervise the network with. Second, the partner's sphere must be a true medial sphere, \ie tangent to $S$ at two or more points, otherwise the supervision carries the noise of the MAT.
+
+\plan{a one-sentence statement of the objective, for example the reconstruction error between $S$ and the surface rebuilt from $f_\theta$, if the paper states one. Define the evaluation metrics later, in the Evaluation section, not here.}
+
+\subsection{Overview}
+
+\plan{Fig.~\ref{fig:overview} and the six stages in one paragraph each, in the order of the data. End with the sentence that says what the network is trained on.}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/r_pipeline_strip.png}
+  \caption{The data pipeline, left to right: the surface, its fine MAT with its structures, the coarse medial mesh, and the relaxed samples that become training rows. \plan{replace by a final overview figure with the six stage names under the images; the slide $5$ strip is the source.}}
+  \Description{Four renderings of a box shape: surface, fine MAT, coarse MAT and relaxed samples.}
+  \label{fig:overview}
+\end{figure*}
+
+The pipeline runs six stages, each answering a problem left by the one before. (1)~MATStruct~\cite{wang2025matstruct} supplies the fine MAT and its structures (Sec.~\ref{sec:matstruct}). (2)~Structure-preserving simplification collapses edges inside the structure and records every collapse (Sec.~\ref{sec:simplify}). (3)~Walking back through the records gives every coarse point a partner on the fine MAT (Sec.~\ref{sec:c2f}). (4)~Relaxation spreads the carried samples evenly (Sec.~\ref{sec:relax}). (5)~Expansion finds where each sample's sphere touches the surface (Sec.~\ref{sec:expand}), and (6)~a two-stage update turns the contacts into tangent spheres (Sec.~\ref{sec:twostage}). The samples with their tangent spheres train the network (Sec.~\ref{sec:network}).
+
+
+%==============================================================
+\section{Method}
+%==============================================================
+
+%--------------------------------------------------------------
+\subsection{Structure from MATStruct}\label{sec:matstruct}
+%--------------------------------------------------------------
+
+\plan{only what we take from MATStruct and why. No algorithm of MATStruct itself, that is the cited paper. Say which of its outputs every later stage reads.}
+
+We run MATStruct~\cite{wang2025matstruct} with feature angles of $40^\circ$ for convex and $60^\circ$ for concave creases, and use the same angles for the feature edges of the surface. From its output we read four kinds of structures (Fig.~\ref{fig:matstruct}): the faces of one \emph{sheet}, the \emph{seam} edges where sheets meet, the \emph{boundary} edges at a sheet border, and the \emph{junction} spheres where feature lines meet. The structures of MATStruct~\cite{wang2025matstruct} decide the collapse gate (Sec.~\ref{sec:simplify}), the relaxation roles (Sec.~\ref{sec:relax}) and the expansion row kinds (Sec.~\ref{sec:expand}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/r_mat_struct.png}
+  \caption{The fine MAT coloured by structure: sheets, seams, boundaries and junctions.}
+  \Description{A medial mesh coloured by structure.}
+  \label{fig:matstruct}
+\end{figure}
+
+%--------------------------------------------------------------
+\subsection{Structure-Preserving Simplification}\label{sec:simplify}
+%--------------------------------------------------------------
+
+\plan{why the coarse mesh exists (one feature vector per coarse vertex) and why plain decimation is not enough. Then the background in one paragraph, the three obstacles of a medial mesh, and our three fixes. This is the place to credit successive self-parametrization~\cite{liu2021surface} and say what we changed.}
+
+\paragraph{Collapses with a record.}
+The network predicts one feature vector per coarse vertex, so the coarse mesh must be small, and it must keep sheets, seams and boundaries, and we need to know where every fine point went. We therefore simplify by edge collapses with a record of each collapse, following successive self-parametrization~\cite{liu2021surface}. For one collapse $(v_i,v_j)\to v$, the one-ring before and after the collapse is flattened with a single joint conformal (LSCM~\cite{levy2002least}) solve, so equal $(u,v)$ coordinates denote the same material point. A point can then be moved through the collapse exactly, and chaining the collapses gives a bijection between the coarse and the fine mesh.
+
+\paragraph{Acceptance checks.}
+A collapse is accepted only if it passes five checks (Fig.~\ref{fig:checks}): no flipped face normal, no flipped or overlapping triangle in the flattened patch, the link condition, and a minimum triangle quality.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/s_checks.png}
+  \caption{The five rejection cases: face flip, UV flip, UV overlap, link condition and skinny triangle.}
+  \Description{Five small diagrams of rejected collapses.}
+  \label{fig:checks}
+\end{figure}
+
+\paragraph{The medial mesh is not a manifold.}
+The original method assumes a closed manifold and finds the one-ring from edge-flap tables with two slots per edge. On a medial mesh a seam has three or more faces on one edge, and a boundary leaves half a disk (Fig.~\ref{fig:nonmanifold}). We make three changes.
+
+\emph{Partition by sheet.} Faces carry a sheet id, and the one-ring comes from per-vertex face lists. Each sheet is a disk and is flattened on its own. Faces of other sheets that touch the removed vertex are still recorded, so the walk back to the fine mesh stays exact.
+
+\emph{Double cover at boundaries and seams.} If both endpoints lie on a border, the one-ring is half a disk. We glue a reversed copy along the border so that both endpoints become interior, solve LSCM on the full disk and keep one half. At a seam, every sheet of the same collapse uses the same pin positions, so the sheets agree along the seam.
+
+\emph{Collapse only inside the structure.} A vertex that is a junction never moves, a merge across sheets is blocked, and a seam or boundary vertex slides only along its own curve. The coarse mesh then keeps every sheet, seam, boundary and junction of the fine MAT.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.32\textwidth]{figs/s_nonmanifold.png}\hfill
+  \includegraphics[width=0.32\textwidth]{figs/s_sheet_partition.png}\hfill
+  \includegraphics[width=0.32\textwidth]{figs/s_double_cover.png}
+  \caption{Left to right: a medial mesh is not a manifold; the one-ring is partitioned by sheet; a border is closed by a double cover.}
+  \Description{Three diagrams of the non-manifold fixes.}
+  \label{fig:nonmanifold}
+\end{figure*}
+
+\paragraph{Output.}
+Simplification writes the coarse mesh and a bundle with both meshes, for every coarse vertex the fine triangle and barycentric coordinates it sits on, the sheet ids, and for every collapse the flattened patch before and after. Faceless MAT edges (\emph{stale chains}) are sampled separately.
+
+\plan{a short ablation pointer: what breaks without each of the three changes. The evidence belongs to Evaluation, only the pointer here.}
+
+%--------------------------------------------------------------
+\subsection{Coarse--Fine Correspondence}\label{sec:c2f}
+%--------------------------------------------------------------
+
+\plan{the walk, backward and forward, as an algorithm box or two short paragraphs. Say that it is exact (no optimisation) and that it is what makes supervision possible.}
+
+Backward, we start at a point of $\Mcoarse$, undo the collapses one by one through their flattened patches, and land on a triangle of $\Mfine$ with barycentric coordinates. Forward, the same walk in the opposite order gives every fine sample its coarse face and barycentric coordinates (Fig.~\ref{fig:walk}). Because each step is an exact map between flattened patches, no point is approximated, and a coarse point is paired with a point of the fine MAT whose sphere is known.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/s_walk.png}
+  \caption{Walking through the collapses: a coarse point is carried back to a triangle of the fine MAT.}
+  \Description{A coarse point and its partner on the fine mesh.}
+  \label{fig:walk}
+\end{figure}
+
+%--------------------------------------------------------------
+\subsection{Sampling by Relaxation}\label{sec:relax}
+%--------------------------------------------------------------
+
+\plan{why the carried samples are uneven (slivers of the fine MAT), the equal-area split, the relaxation step with its role-dependent projection, and the no-fold rule. Put the design alternatives we rejected (implicit solves, cotangent weights) in one sentence and point to the ablation.}
+
+We subdivide the coarse mesh and carry the points to the fine MAT. The slivers and uneven triangles of the fine MAT turn into clusters and gaps (Fig.~\ref{fig:relaxproblem}), yet every sample becomes a training row and should cover the sheet evenly.
+
+\emph{Equal-area split.} Coarse faces differ a lot in area, so the largest are bisected until the areas are even.
+
+\emph{Iteration.} Each free vertex moves toward the average of its neighbours, is projected back onto its structure, and a move that would fold a triangle is never accepted. The projection depends on the role of the vertex (Fig.~\ref{fig:roles}): a sheet vertex returns to the faces of its own sheet, a seam or boundary vertex slides only along its own curve, and a junction does not move. We use explicit steps with momentum and uniform weights: implicit and Newton solves gave worse or folded meshes, and cotangent and mean-value weights were not better.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.24\textwidth]{figs/r_unrelaxed.png}\hfill
+  \includegraphics[width=0.24\textwidth]{figs/r_relaxed.png}\hfill
+  \includegraphics[width=0.48\textwidth]{figs/s_relax_roles.png}
+  \caption{Samples carried through the map (left) and after relaxation (middle); the role of each vertex decides how it moves (right).}
+  \Description{Unrelaxed and relaxed samples on one sheet, and a diagram of the roles.}
+  \label{fig:relaxproblem}\label{fig:roles}
+\end{figure*}
+
+%--------------------------------------------------------------
+\subsection{Contact Expansion}\label{sec:expand}
+%--------------------------------------------------------------
+
+\plan{what a training row is, the contact search, the different rules per row kind, and the inside test with its fallback. Do not mention RPD here: the section replaces it. State the guarantee: contacts come from the surface itself.}
+
+A row is a relaxed sample on the MAT. Its input sphere $(c,r)$ is the original MAT interpolated at the sample, and the question is where this sphere really touches $S$. We find the contacts directly on the surface. We \emph{grow} the search radius around the sphere and collect the local minima of the distance to the surface (Fig.~\ref{fig:expand}). A minimum counts only within its \emph{wall}, so a sharp edge separates two walls, and a candidate is kept only if its normal differs clearly from the contacts already accepted.
+
+The rule depends on the kind of row (Fig.~\ref{fig:kinds}): a sheet row needs two contacts, one on each side; a seam row three; a junction row one per wall and at least three; a boundary row has one contact on the sharp convex edge and a radius near zero; and a stale chain is a tube that the sphere touches all around, so directions are sampled.
+
+The centre must lie inside the mesh. If it does not, we move it inside by $r$ and test again. If it still fails, the row keeps the original sphere, is flagged as a fallback and is not iterated.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.36\textwidth]{figs/s_exp_grow.png}\hfill
+  \includegraphics[width=0.30\textwidth]{figs/s_exp_walls.png}\hfill
+  \includegraphics[width=0.30\textwidth]{figs/s_exp_centre.png}
+  \caption{Contact expansion: grow the radius and keep local minima; walls separate the two sides of a sharp edge; a centre outside the mesh is moved in.}
+  \Description{Three diagrams of the contact search.}
+  \label{fig:expand}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figs/s_exp_kinds.png}
+  \caption{Contacts per row kind: sheet, seam, junction, boundary and stale chain.}
+  \Description{Five sphere diagrams with their contact counts.}
+  \label{fig:kinds}
+\end{figure*}
+
+%--------------------------------------------------------------
+\subsection{Two-Stage Sphere Update}\label{sec:twostage}
+%--------------------------------------------------------------
+
+\plan{the energy, the two stages, the crease rule and the stopping rule. Credit MATFP~\cite{wang2022computing} for the scheme and say that we change the seeds (expansion contacts instead of RPD) and optimise every row with two or more contacts.}
+
+Given contacts $\{(p_i,n_i)\}$ with surface points $p_i$ and normals $n_i$, a sphere $(c,r)$ is tangent to all of them when the energy
+\begin{equation}
+  E(c,r)=\sum_i \alpha_1\,\|c+r\,n_i-p_i\|^2+\alpha_2\bigl((p_i-c)\cdot n_i-r\bigr)^2
+\end{equation}
+vanishes, as in the iterative scheme of MATFP~\cite{wang2022computing}. $E$ is quadratic in $(c,r)$ for fixed contacts and non-convex only through the contact search, so we alternate (Fig.~\ref{fig:twostage}):
+
+\emph{Stage 1, solve.} With the contacts fixed, one small linear solve gives the best centre and radius.
+
+\emph{Stage 2, move.} With the sphere fixed, each contact moves to a better point on a nearby face.
+
+After each pass we add the nearest surface point as a new plane, so that a sphere cannot grow into a wall, and we check whether $E/r^2$ is below a threshold. The loop stops when the sphere is good, when it stalls, or after 30 passes; a sphere that is not good is deleted, and duplicates are removed.
+
+\paragraph{Creases.}
+A contact on an edge has no unique face normal. We use the direction from $c$ to the contact, kept inside the fan of the adjacent face normals: inside the fan $n$ equals that direction, outside it is clamped to the border of the fan and the anchor sits beside $c$. Concave creases also get a stronger anchor than plane contacts.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figs/s_ts_loop.png}\hfill
+  \includegraphics[width=0.34\textwidth]{figs/s_ts_concave.png}
+  \caption{The two stages alternate until the sphere is tangent (left); a contact on a crease is clamped to the normal fan (right).}
+  \Description{A sphere converging to tangency, and a crease contact.}
+  \label{fig:twostage}
+\end{figure*}
+
+%--------------------------------------------------------------
+\subsection{Network and Training}\label{sec:network}
+%--------------------------------------------------------------
+
+\plan{the representation (features on the coarse mesh), the two heads, the loss, and the compact configuration. Cite SIREN~\cite{sitzmann2020implicit} for the activation and Neural Subdivision~\cite{liu2020neural} for the idea of learning on the coarse mesh with the map as the data. Hyper-parameters go to Implementation Details.}
+
+\paragraph{Representation.}
+Every coarse vertex $v$ carries a learned feature vector $z_v$, split into a displacement part and a radius part. A point $p$ inside a coarse face gets the barycentric interpolation $z(p)=\sum_k b_k z_{v_k}$ of the corner features, and two small sine-activated MLPs~\cite{sitzmann2020implicit} read $z(p)$ together with a positional encoding of $p$ (Fig.~\ref{fig:network}):
+\begin{equation}
+  d = g_d\bigl(z_d(p),\gamma(p)\bigr),\qquad r = g_r\bigl(z_r(p),\gamma(p)\bigr),\qquad c = p + d .
+\end{equation}
+Because the features are interpolated, neighbouring samples share gradients, which gives smooth features without an explicit regulariser.
+
+\paragraph{Supervision.}
+Each training row pairs a coarse point $p$ with the tangent sphere $(c^\star,r^\star)$ that Sec.~\ref{sec:twostage} computed at its partner (Sec.~\ref{sec:c2f}). The loss is the mean absolute error of the two heads,
+\begin{equation}
+  \mathcal{L}=\operatorname{mean}_i\,|r_i-r_i^\star|+\operatorname{mean}_i\,\|d_i-d_i^\star\|,\qquad d^\star=c^\star-p,
+\end{equation}
+optionally with a term on the largest error of the batch and with extra weights on junction and seam rows. \plan{which of these two optional terms the paper keeps, with a pointer to its ablation.}
+
+\paragraph{Compact configuration.}
+\plan{the target size: 5 sine layers, width 256, 40 features per vertex, and what it costs in accuracy against the wide network. The numbers come from the compact-network study and belong to Evaluation.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/s_network.png}
+  \caption{Features are interpolated at $p$ and decoded with its positional encoding by two sine MLPs into a displacement and a radius.}
+  \Description{Diagram of the network.}
+  \label{fig:network}
+\end{figure}
+
+%--------------------------------------------------------------
+\subsection{Reconstruction}\label{sec:recon}
+%--------------------------------------------------------------
+
+\plan{how the predicted spheres become a surface again (the same remeshing used for the MAT of the ground truth, so the comparison is like for like), and how the error against $S$ is measured. One short paragraph; the metrics themselves go to Evaluation.}
+
+%--------------------------------------------------------------
+\subsection{Implementation Details}
+%--------------------------------------------------------------
+
+\plan{the number of rows per dataset, optimiser and schedule, the learning-rate and target scales, the feature angles, the hardware, and the run times of each stage. A table, not prose.}

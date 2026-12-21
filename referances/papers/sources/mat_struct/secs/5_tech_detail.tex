@@ -1,0 +1,77 @@
+% \vspace{-5pt}
+\section{Optimization \& Technical Details}
+\label{sec:opt}
+
+In this section, we present the technical details of our optimization framework. We begin with the initialization strategy in Sec.~\ref{sec:opt_init}, followed by the particle-based optimization in Sec.~\ref{sec:opt_particle}, where we explain the design choice of Gaussian kernels. The complete optimization algorithm is outlined in Alg.~\ref{alg:opt}.
+
+\begin{algorithm}
+\caption{Structure-aware Particle Optimization}
+\label{alg:opt}
+% \SetAlFnt{\small}
+\KwData{input tetrahedral mesh}
+\KwResult{medial mesh $\mmesh$}
+Initialize spheres $\{\msphere_i\}$ in Sec.~\ref{sec:opt_init}; \\
+Run medial feature preservation in \supmaterial{Sec.~4} (Supplementary Material);\\
+\While{medial structure not converged}{
+    \While{stopping condition not satisfied}{
+        compute restricted power diagram (RPD);\\
+        Sample each restricted power cell (RPC) of $\{\msphere_i\}$;  \\
+        \For{each sphere center $\msphere_i$} {
+            \For{each neighbors $\msphere_j$ of $\msphere_i$}{
+                Compute $\energy_{par}^{ij}$; \\
+                Compute $F_{par}^{ij}$ using Eq.~\ref{eqn:particle_force};
+            }
+            Sum the total force $F_{par}^{i}$; \\
+            Project $F_{par}^{i}$ in Sec.~\ref{sec:particle_grad_proj};
+        }
+        Sum the total energy $\energy_{par}$ using Eq.~\ref{eqn:particle}; \\
+        Run L-BFGS with $\energy_{par}$ and $\{F_{par}^{i}\}$; \\
+    }
+    Project spheres $\{\msphere_i\}$ in Sec.~\ref{sec:tech_sph_proj}; \\
+    Run medial feature preservation in \supmaterial{Sec.~4} (Supplementary Material);\\
+}
+Compute medial mesh as the dual of \text{RPD}; \\
+Run post-process operation in \supmaterial{Sec.~5} (Supplementary Material);
+\end{algorithm}
+
+
+
+\vspace{-5pt}
+\subsection{Initialization}
+\label{sec:opt_init}
+Since our optimization restricts particle movement across different sheets, the initial medial spheres are uniformly sampled based on the shape surface $\bmodel$ to maximize the coverage of each individual sheet structure. To sample $T_2$ spheres on the sheets of the medial structure, we employ the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink}, which generates spheres tangent to two distinct surface regions. 
+Specifically, we use Poisson-disk sampling to distribute `pin' points on $\bmodel$, allowing the user to adjust the sampling parameter $\gamma$. The sampling radius is defined as $\frac{1}{\gamma}$ times the model's bounding box diagonal length. We use $\gamma=40$ in our experiment and provide an ablation study in \supmaterial{Sec.~7} (Supplementary Material).
+
+
+
+% \vspace{-5pt}
+\subsection{Optimizing Particle Function}
+\label{sec:opt_particle}
+For the inter-particle energy defined in Eq.~\ref{eqn:particle}, we adopt a fixed kernel width $\kernel$, following Zhong et al.~\shortcite{zhong2013particle}. In our approach, $\kernel$ is proportional to the average `radius' of particles when uniformly distributed on the initial medial mesh $\mmesh^0$: $\kernel = c_{\kernel} \sqrt{|\mmesh^0| / n}$, where $|\mmesh^0|$ represents the area of the initial medial spheres (Sec.~\ref{sec:opt_init}), $n$ is the number of initial medial spheres, and $c_{\kernel}$ is a constant coefficient set to $0.3$ in all experiments. We use the L-BFGS algorithm~\cite{liu1989limited} to optimize particle positions. In each L-BFGS iteration, we update the total energy $\energy_{par}$ (Eq.~\ref{eqn:particle}) and compute the total force acting on each particle $F_{par}^i = \sum_{j=1}^{\text{Neigh}} F_{par}^{ij}$ using KNN where $\text{Neigh}=10$ in our experiments. 
+Additionally, at each iteration, we update the sphere radius to be the nearest distance to the model surface $\bmodel$, as only sphere centers are adjusted during optimization. Here we show the pseudocode for our optimization strategy in Alg.~\ref{alg:opt}. 
+We terminate the outer loop in Alg.~\ref{alg:opt} when the medial structure has converged. Specifically, we monitor changes in the number of seam and junction spheres, and stop the loop when the changes' ratio falls below a predefined threshold (set to $3 \times 10^{-4}$ in our experiments) or after a maximum number of iterations (set to $30$ in our experiments) The inner loop is terminated when the magnitude of the gradient drops below a specified threshold (set to $5 \times 10^{-3}$ in our experiment). 
+
+
+
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\linewidth]{figs/tech/post_rpc_shrink.pdf}
+    \vspace{-10pt}
+    \caption{Left: the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink} used in Sec.~\ref{sec:tech_sph_proj}. Right: Illustration of pruning invalid medial connections described in Sec.~\ref{sec:feature_post_processing}.}
+	\label{fig:post_rpc_shrink}
+    \vspace{-10pt}
+\end{figure}
+
+
+\subsection{Medial Feature Preservation and Post-Processing}
+\label{sec:feature_post_processing}
+
+As our method leverages the restricted power diagram (RPD) to decompose the input volume, similar to MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo}, we adopt comparable strategies for medial feature preservation and post-processing including \textit{topology preservation} and \textit{structure-aware thinning process}. Additional implementation details are provided in \supmaterial{Sec.~4} and \supmaterial{Sec.~5} Supplementary Material.
+
+
+
+\paragraph{Pruning Invalid Medial Connections}
+To ensure a clean medial mesh structure, we prioritize pruning medial edges and faces that span across different sheets during the thinning process. For each medial edge $\medge_{ij}$ connecting spheres $\msphere_i$ and $\msphere_j$, we examine its dual restricted power face (RPF). If the RPF intersects the same sub-volumes as at least one of its endpoint RPCs, the edge is considered valid; otherwise, it is pruned. Fig.~\ref{fig:post_rpc_shrink} right (a) shows a valid 2D example where samples on its dual structure spans both upper and lower sub-volumes. In contrast, Fig.~\ref{fig:post_rpc_shrink} right (b) shows an invalid edge whose dual samples lie entirely within one sub-volume. A medial face $\mface_{ijk}$ is considered invalid if any of its bounding edges are invalid.
+
+

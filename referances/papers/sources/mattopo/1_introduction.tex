@@ -1,0 +1,73 @@
+\section{Introduction}
+
+As a fundamental geometric structure1, the medial axis ~\cite{blum1967transformation} captures the topological equivalence and geometric protrusions of the input shape. The medial axis $\ma$ of a shape $\model$ is defined as the set of vertices with two or more nearest neighbors on the shape boundary $\bmodel$. The \textit{medial axis transform} (MAT) is a combination of the medial axis and its radius function. The topological and geometric properties of medial axis allow it to become the foundation for other skeletal shape descriptors~\cite{tagliasacchi20163d} and has been used in approximating~\cite{hu2022immat, hu2023s3ds, ge2023point2mm, yang2020p2mat, yang2018dmat, Lan2020MedialElastics, petrov2024gem3d}, simplifying~\cite{li2015qmat, dou2021coverage, yan2016erosion}, and analyzing shapes~\cite{Hu2019MATNet, dou2020top, lin2021point2skeleton, fu2022easyvrmodeling, xu2024cwf, BRepVP24, xu2022rfeps, xu2023globally, noma2024surface}.
+% \red{R5: respond to `medial surface':}
+Some literature~\cite{tagliasacchi20163d, kustra2013, kustra2015} refers to the term `medial axis' as 2D skeletons and uses `medial surface' for 3D structures. For clarification, we consider `medial axis' as a broader definition that includes both 2D and 3D. However, in this paper, we focus exclusively on the 3D medial axis.
+
+
+\begin{figure}[!h]
+    \centering
+    \begin{overpic}[width=0.85\linewidth]{figs/teaser/teaser_3000.jpg}
+    \put(21, 31){\textbf{(a)}}
+    \put(21, 3){\textbf{(b)}}
+    \put(46, 3){\textbf{(c)}}
+    \put(91, 31){\textbf{(d)}}
+    \put(91, 3){\textbf{(e)}}
+    \end{overpic}
+    % \vspace{-10pt}
+    \caption{We propose a novel volumetric RPD-based framework for computing the medial axis while preserving topology, medial features, and geometry. (a) Input tetrahedral mesh with pre-detected surface sharp features; (b) the RPD; (c) the generated medial mesh; (d) the generated external (in black) and internal (in red) features; (e) a zoomed-in view of the generated medial mesh.}
+    \label{fig:teaser_intro}
+    % \vspace{-15 pt}
+\end{figure}
+
+
+Since an exact 3D medial axis is notoriously difficult to compute, most existing methods resort to computing an approximated MAT. This approximation aims to retain as many properties of the medial axis as possible, both topologically and geometrically, while being capable of handling various inputs, including smooth shapes (\ie organic models) and non-smooth shapes (\ie CAD models). Existing MAT approximation methods often consider these properties as a trade-off.
+%\sout{One of the key property of MAT is its homotopy equivalence w.r.t. the given shape, \ie sharing the same set of connected components, holes and tunnels. \textit{Euler characteristic} is the most commonly used topological indicator for measuring the topological property of a shape.}
+%\sout{For example, the Euler characteristic for a 3D volumetric torus shape is $0$ and its corresponding MAT shares the same number. This number, however, serves as a global topological indicator, precluding us from identifying any problematic regions where the topological equivalence is ill-posed.}
+% \blue{For instance, the SAT method~\cite{miklos2010sat} is equipped with a strong theoretical guarantee for a shape with 
+ % $\mathcal{C}^2$ smooth boundary, it can, however, lead to numerous topological errors on the resulting approximation.}
+For instance, the Voxel Cores (VC) method~\cite{yan2018voxel} provides a strong theoretical guarantee, allowing it to approximate the medial axes of $\mathcal{C}^2$ smooth shapes with homotopy equivalence. 
+However, it performs poorly in terms of geometric convergence when approximating CAD models with non-smooth external features (\ie convex sharp edges and corners). Recent progress for computing MAT has demonstrated advantages in preserving \textit{medial features} (see Fig.~\ref{fig:teaser_intro} (d) and Sec.~\ref{sec:pre_ma_features}) as well as geometric convergence for CAD models using the surface restricted power diagram (RPD) based framework~\cite{2022MATFP}. However, it cannot guarantee the topological preservation for its generated medial mesh w.r.t. to the input model, as their experiments show inconsistency of the Euler characteristics. 
+The topology preservation property (also called `homotopy equivalence') of the medial axis with respect to the input shape refers to the concept that these two spaces can be continuously deformed into one another without tearing or gluing, ensuring they share the same fundamental shape or structure. Without this property, the computed medial mesh may encounter challenges in various downstream applications. For example, Fig.~\ref{fig:intro_topo} shows two medial meshes generated using MATFP~\cite{2022MATFP} and our method for the Ant model, along with two skeletonization results from the Q-MAT algorithm~\cite{li2015qmat}, using either method as the initial medial mesh for MAT simplification to identify significant and stable parts of the medial axis. Due to the lack of homotopy equivalence in MATFP~\cite{2022MATFP}, both the initial and simplified medial meshes for the Ant model exhibit `broken' legs, whereas our method successfully preserves this property.
+
+% Recent progress for computing MAT has been made by \cite{2022MATFP}, which shows privileges in preserving \textit{medial features} for CAD models using the surface-RPD (\textit{restricted power diagram}) based framework. It cannot, however, guarantee the topological preservation for the generated medial mesh w.r.t to the input model. We have observed that the volumetric-RPD provides enriched information than surface-RPD, which empowers us to guarantee the homotopy equivalence between the generated medial mesh and the input model.
+
+
+In this paper, we present a novel framework for computing a topology-preserving MAT that is homotopy-equivalent to the input 3D shape. 
+%by breaking down the global topological examination into regional inspections. 
+Our framework can also preserve \textit{medial features} (Sec.~\ref{sec:pre_ma_features}) and ensure the geometric approximation accuracy. We have found that the volumetric restricted power diagram (RPD, see the definition in Sec.~\ref{sec:pre_rpd_mm}) serves as a simple but effective intermediate structure between the input volumetric shape and the generated medial mesh. The medial mesh is generated as the dual structure of the volumetric RPD, followed by a thinning process (Sec.~\ref{sec:tech_thinning}). This structure allows us to localize the topological inconsistencies between the restricted power elements (cells, faces, edges, vertices) and its dual mesh simplices (vertices, edges, triangles, tetrahedrons), based on the Nerve Theorem (Sec.~\ref{sec:pre_nerve}).
+Owing to recent progress in GPU-based 3D power diagram computations ~\cite{ray2018meshless, liu2020RVD, basselin2021RPD}, we propose a volumetric RPD-based strategy for topological checking and fixing that amends the medial mesh in a local manner. Additionally, we introduce a novel \textit{fractional Euler characteristic} strategy for efficient GPU-based computation of the Euler characteristic of each restricted element (such as cells, faces, edges) on the fly while computing the volumetric RPD.
+
+
+
+\begin{figure}[!h]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/teaser/intro_topo.pdf}
+    \put(50, 50){\textbf{MATFP}}
+    \put(2, 50){\small{\red{Euler$=4$}}}
+    \put(2, 46){\small{\red{CC$=3$}}}
+    \put(50, 23){\textbf{Ours}}
+    \put(2, 23){\small{Euler$=1$}}
+    \put(2, 19){\small{CC$=1$}}
+    \put(15, -2){\textbf{(a)}}
+    \put(68, -2){\textbf{(b)}}
+    \end{overpic}
+    \caption{Illustration of the importance of the medial axis's homotopy equivalence property. (a) Two medial meshes generated by MATFP~\cite{2022MATFP} and our method. Both initial medial meshes contain approximately $5k$ medial spheres. The Euler characteristic of MATFP's mesh is $4$, while our result is $1$ (the ground truth is $1$). The connected component (CC) results are $3$ and $1$, respectively (the ground truth is $1$). (b) Two simplified medial meshes generated using the simplification algorithm Q-MAT~\cite{li2015qmat} with the target number of medial spheres set to $170$. Both the initial and simplified medial meshes from MATFP~\shortcite{2022MATFP} exhibit `broken' legs, whereas our method preserves the structure.}
+    \label{fig:intro_topo}
+    % \vspace{-10 pt}
+\end{figure}
+
+The initial medial mesh is generated using a small number of spheres ($\eg$ 50 spheres), which is then revised iteratively by adding new spheres in local regions and updating the corresponding partial RPD.
+% for preserving the topology, medial features and geometric accuracy. 
+Each revision only happens locally, involving the checking of each individual restricted power cell (Sec.~\ref{sec:fix_topo}), their relation with neighboring power cells (Sec.~\ref{sec:fix_extf_intf}), and their approximation to the input surface boundary (Sec.~\ref{sec:fix_geo}). Compared with existing point-cloud-based methods~\cite{amenta2001power, miklos2010sat}, voxel-based methods~\cite{yan2018voxel}, and surface-RPD based method~\cite{2022MATFP}, our adaptive strategy can approximate the medial axis of both 3D CAD shapes and organic models with the preservation of homotopy equivalence, medial features, and geometric convergence, requiring a lower number of medial spheres.
+
+The main contributions of this paper include:
+\begin{itemize}
+% \vspace{-3pt}
+    \item We present a complete volumetric RPD-based framework for computing 3D medial mesh of both CAD models and organic models, while preserving the homotopy equivalence, medial features, and geometric convergence.
+    % \item We propose an adaptive partial-RPD update strategy which target and revises the 3D medial mesh in local regions while maintaining the global structure, as the dual of volumetric-RPD.
+    \item For input volumetric shapes with no cavities, we propose an adaptive partial-RPD updating strategy for topological checking and amendment. This approach involves localized assessment of the connected components and Euler characteristics of each restricted element.
+    \item We propose a novel fractional Euler characteristic algorithm for the efficient GPU-based computation of Euler characteristic for each restricted cell, face, and edge on the fly while computing the volumetric RPD in parallel.
+    \item 
+    We propose a GPU-based local geometric metric that enables us to adaptively refine the 3D medial mesh until its enveloping volume (see ~\ref{fig:fix_geo}) achieves a desired geometric accuracy relative to the input shape.
+\end{itemize}

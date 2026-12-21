@@ -1,0 +1,231 @@
+
+\section{Method}
+\label{sec:method}
+% \blue{The input of our method focuses on closed, manifold models with a single connected component, no self-intersection and no cavities, same as MATFP~\cite{2022MATFP}. We use fTetWild~\cite{hu2020ftetwild} to tetrahedralize the given input mesh. }
+Given a manifold tetrahedral mesh (satisfying the Assumption in Sec.~\ref{sec:pre_nerve}) with its surface features (sharp edges and corners) pre-detected, our pipeline starts with an initial medial mesh of a small number ($\eg 50$) of randomly placed medial spheres computed with the \textit{sphere-shrinking} (Sec~\ref{sec:tech_sphere_gen}) algorithm~\cite{ma20123shrink}. 
+% The pipeline of our method is shown in Fig~\ref{fig:pipeline}. 
+% These spheres locates on the sheets of the medial mesh and normally 
+The medial mesh is then refined iteratively through the following three steps. 
+% First, we assess two components of the individual RPC (\textit{restricted power cell}) for maintaining the homomtopy equivalence (see Sec.~\ref{sec:fix_topo}). 
+First, we preserve the homotopy equivalence of the generated medial mesh w.r.t. the input 3D shape by examining two topological indicators ($\beta_0$ and $\euler$) of all restricted elements for each medial sphere (Sec~\ref{sec:fix_topo}), as shown in Fig~\ref{fig:pipeline} (b).
+Then, the \textit{medial features} are preserved by assessing if the RPCs of two adjacent medial spheres covers the same surface regions (Sec.~\ref{sec:fix_extf_intf}), as shown in Fig~\ref{fig:pipeline} (c). Finally, we ensure the geometric convergence by checking if the distance error between the shape boundary $\bmodel$ and the enveloping volume of medial mesh $\mmesh$ is smaller than a user-defined threshold $\geoerror$ (Sec.~\ref{sec:fix_geo}), as shown in Fig~\ref{fig:pipeline} (d). Each examination step is performed locally and new medial spheres are inserted for each preservation using two sphere generation strategies described in Sec.~\ref{sec:tech_sphere_gen}. For each iteration, we only update the RPD partially for cells that are related to the newly added medial spheres, rather than re-computing the whole RPD for all medial spheres. Please refer to both Sec.~\ref{sec:tech_detail} and  Supplementary Document for more implementation details.
+
+
+
+% \red{TODO: original shape and union of cells are homotopy equivalent, but the duality between RPD and medial mesh may be not. \ie the dual of torus and a spheres is not equivalent.}
+
+
+
+\begin{figure*}[!t]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/method/pipeline_new2.pdf}
+    \put(15.5,15){\textbf{(a)}}
+    \put(31.5,15){\textbf{(b)}}
+    \put(49,15){\textbf{(c)}}
+    \put(65.5,15){\textbf{(d)}}
+    \put(82.5,15){\textbf{(e)}}
+    \end{overpic}
+    % \vspace{-20pt}
+    \caption{The overview of our computational pipeline. Given a tetrahedral mesh with surface features (sharp edges and corners) pre-detected as input, our method starts with an initial medial mesh of a small number of spheres ($\ie 2$ spheres) using the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink}, shown in (a). Then the homotopy equivalence of the generated medial mesh w.r.t. the input shape is preserved by examining the topological equivalence of individual RPCs (Sec~\ref{sec:fix_topo}), shown in (b). We preserve the \textit{medial features} using the same method as MATFP~\cite{2022MATFP} (Sec~\ref{sec:fix_extf_intf}), shown in (c). Finally we preserve the geometric convergence based on a user-defined error threshold $\geoerror$ (Sec~\ref{sec:fix_geo}), shown in (d). We repeat this process until both topological preservation and geometric convergence are satisfied, and output the final result of generated medial mesh, shown in (e). }
+    \label{fig:pipeline}
+    % \vspace{-10pt}
+\end{figure*}
+
+
+
+\subsection{Topology Preservation}
+\label{sec:fix_topo}
+
+%\sout{Given an input 3D volumetric shape, it is easy to calculate its topological measures in a global manner, \ie computing its \textit{Euler characteristic} and the number of connected components. These indicators, however, are not helpful when it comes to tracing the ill-posed regions where the topological equivalence fails. In this paper, we utilize the volumetric RPD as a facilitator to ensure the topology equivalence between the input shape and the generated medial mesh. The global homotopy equivalence could be preserved as long as the equivalence between every local element of the volumetric RPD and its dual medial mesh is maintained. }
+
+%\sout{The RPD of medial spheres $\{\msphere_i\}_{i=1}^N$ decomposes the input volumetric domain $\model$ into a union of RPCs $\{\rpc_i\}_{i=1}^{N}$. However, we extract its dual mesh as the medial mesh, which may not be homotopy-equivalent to the volumetric RPD (see Sec~\ref{sec:pre_rpd_mm}). Take Fig~\ref{fig:topo_fix} (a) as an example, when we use a single medial sphere $\msphere_1$ to represent the shape, its RPC is the whole torus that does not have the same topology as the medial sphere.}
+
+%\sout{In light of the duality between each primitive of the medial mesh (vertex, edge, face) and each restricted element of the volumetric RPD (RPC, RPF, RPE) described in Sec~\ref{sec:pre_rpd_mm}, we can guarantee the homotopy equivalence between the original 3D shape and the generated medial mesh by enforcing the local topological equivalency between each primitive of the medial mesh and its corresponding dual restricted element in the RPD, \ie the equivalency between: vertex vs. RPC, edge vs. RPF, and face vs. RPE. Since the topology of each vertex, edge, and face is already known, we can simply perform the topology checking of each individual RPC and its associated RPFs and RPEs by examining these two topological indicators:}
+
+
+As discussed in Sec.~\ref{sec:pre_nerve}, the homotopy equivalence between the input shape $\model$ and the generated medial mesh $\mmesh$ is enforced by examining the following two topological indicators for each individual RPC and its associated RPFs and RPEs:
+\begin{itemize}
+    \item The number of \textit{connected components} (CC number) $\beta_0$ tells us the maximal subset of a topological space;
+    \item The \textit{Euler characteristic} $\euler$ describes a topological space's structure regardless of the way it is bent. It can be calculated using following formula: $Euler = V - E + F - C$, where $V$ is the number of vertices, $E$ is the number of edges, $F$ is the number of faces, and $C$ is the number of volumetric cells.
+\end{itemize}
+
+
+To ensure homotopy equivalence, we are expecting each restricted element (\ie RPC, RPF, RPE) to have $CC~\beta_0=1$ and $Euler~\euler=1$.  
+%\sout{For the example of Fig.~\ref{fig:topo_fix} (a), the RPC of medial sphere $\rpc(\msphere_1)$ is the whole yellow torus, which has $CC=1$ but $Euler=0$. The RPC $\rpc(\msphere_1)$ in Fig.~\ref{fig:topo_fix} (b) has $CC=1$ and $Euler=1$ as expected, but its associated RPF $\rpf(\msphere_1, \msphere_2)$ has $CC=2$. In Fig.~\ref{fig:topo_fix} (c) all restricted elements have $CC=1$ and $Euler=1$ for all three medial spheres $\msphere_1$, $\msphere_2$ and $\msphere_3$. Note that only RPCs and RPFs  exist in this example (c) without any RPEs, hence only vertices and edges exist in the dual medial mesh.} 
+For each medial sphere $\msphere_i$, we perform a localized topological check for its corresponding restricted elements, and apply a straightforward refinement by adding new medial spheres if either their $CC\neq1$ or $Euler\neq1$. The details of our preservation strategy for those two topological indicators are given in Sec.~\ref{sec:cc_number} and Sec.~\ref{sec:euler_number}. 
+
+
+\subsubsection{CC Number $\beta_0$}
+\label{sec:cc_number}
+
+For a medial sphere $\msphere_i$ and its corresponding restricted elements $\rpc(\msphere_i)$, $\rpf(\msphere_i, \msphere_j)$ and $\rpe(\msphere_i, \msphere_j, \msphere_k)$, where $\msphere_j$ and $\msphere_k$ are the neighboring medial spheres of $\msphere_i$, we can trace their CC number $\beta_0$ using a simple traversal algorithm effortlessly. 
+%Once $CC>1$, we add a new medial sphere to the region furthest from the current medial sphere $\msphere_i$. Taking Fig.~\ref{fig:topo_cc} (a) as a example, the RPC $\rpc(\msphere_2)$ has $CC=2$, which also causes the incorrectness of RPF $\rpf(\msphere_1, \msphere_2)$. To fix this issue, we search all the surface triangles among RPFs of sphere $\msphere_2$ and target the furthest one as the \textit{pin} and uses the \textit{sphere-shrinking} algorithm (see Sec.~{\ref{sec:pre}}) to add a new medial sphere $\msphere_3$. 
+If $\beta_0>1$, we add a new medial sphere to the connected component other than the one of the current medial sphere $\msphere_i$. In Fig.~\ref{fig:topo_fix} (b), the RPF $\rpf(\msphere_1,\msphere_2)$ has $\beta_0(\rpf)=2$, while in Fig.~\ref{fig:topo_cc} (a), the RPC $\rpc(\msphere_2)$ has $\beta_0(\rpc)=2$. To fix these issues, 
+we randomly choose a surface point on one of the CC of the RPF, or choose a surface point on the other CC of the RPC (other than where the medial sphere resides), and use it as the \textit{pin point} for the \textit{sphere-shrinking} algorithm (see Sec.~{\ref{sec:tech_sphere_gen}}) to add a new medial sphere $\msphere_3$, as shown in Fig.~\ref{fig:topo_fix} (c) and Fig~\ref{fig:topo_cc} (b).
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=0.6\linewidth]{figs/method/topo_cc.pdf}
+    \put(22, -4){\textbf{(a)}}
+    \put(73, -4){\textbf{(b)}}
+    % (a)
+    \put(22, 30){$\msphere_1$}
+    \put(34, 29){$\msphere_2$}
+    % (b)
+    \put(72, 30){$\msphere_1$}
+    \put(83, 29){$\msphere_2$}
+    \put(81, 8){$\msphere_3$}
+    \end{overpic}
+    \caption{Illustration of solving the CC number inequivalence described in Sec~\ref{sec:cc_number}. The RPC of medial sphere $\msphere_2$ in (a) contains two connected components, which is not contractible. Hence we add a new sphere $\msphere_3$ to the other connected component of the RPC of $\msphere_2$ for maintaining the contractibility of each RPC.}
+    \label{fig:topo_cc}
+    % \vspace{-10pt}
+\end{figure}
+
+
+
+\subsubsection{Euler Characteristic~$\euler$}
+\label{sec:euler_number}
+
+One can compute the Euler characteristic $\euler$ of each restricted element (RPC, RPF and RPE) after obtaining the explicit RPD representation through the clipping process (Sec.~\ref{sec:tech_tet_sphere}). However, current GPU-based implementations either directly evaluate integrals over every cells without computing the combinatorial data structure of power diagram~\cite{basselin2021RPD}, or store the dual form of cells using a simple triangle mesh ~\cite{liu2020RVD, ray2018meshless}, but requires costly post-processing steps to access the exact combinatorial data structure of the cells.
+% not support exporting combinatorial mesh data structure of of the RPD (\cite{basselin2021RPD, liu2020RVD, ray2018meshless}).
+% nor decoupled the representation of individual RPC into multiple convex cells (\cite{liu2020RVD, ray2018meshless}) which requires complex post-processing to output the combinatorial mesh data structure of each RPC. 
+This is due to the fact that these methods are well-designed for the high parallelism of GPU, and are optimized for applications that only requires integrals over the cells, \eg fluid dynamics simulations. Therefore, in this paper we propose a \textit{Fractional Euler Characteristic} strategy to collect Euler characteristics on-the-fly, by taking full advantage of the existing GPU-based volumetric RPD computation pipeline. 
+% Even though the Euler number can be calculated in a post-process once all restricted elements are collected, we take full advantage of the GPU-based RPD computation pipeline and collect Euler numbers on-the-fly. 
+
+Similar to the \textit{Tet-Cell} strategy proposed by Liu et al.~\shortcite{liu2020RVD} (see Sec.~\ref{sec:tech_tet_sphere}), our pipeline takes the tetrahedral mesh as input, where the Euler characteristic is inherited during the clipping process. For each tetrahedron of the related medial sphere $\msphere_i$, we clip the RPC $\rpc(\msphere_i)$ as the intersection of half-spaces bounded by the bisectors of $\msphere_i$ and its power neighbors~\cite{ray2018meshless}.  Implementation details regarding finding tet-sphere relations and sphere neighbors are provided in the Supplementary Document.
+
+
+\begin{figure}[h!]
+    \centering
+    \begin{overpic}[width=0.8\linewidth]{figs/method/topo_euler2.jpg}
+    \put(14, 35){\textbf{(i)}}
+    \put(74, 35){\textbf{(ii)}}
+    \put(14, -2){\textbf{(iii)}}
+    \put(74, -2){\textbf{(iv)}}
+    \end{overpic}
+    \caption{2D illustration of our GPU-based Euler characteristic computation on-the-fly during the clipping process of RPD. The number shown in each vertex, edge, and face represents its \textit{Fractional Euler Characteristic}, as described in Sec~\ref{sec:euler_number}.}
+    \label{fig:topo_euler}
+    % \vspace{-10pt}
+\end{figure}
+
+\textbf{Fractional Euler Characteristics}. 
+Fig.~\ref{fig:topo_euler} illustrates our proposed \textit{fractional Euler characteristics} in a 2D setting, demonstrating how these fractional numbers are inherited throughout the clipping process during RPD computation. In this example, the target Euler characteristic is $1$ for the 2D shape, \ie $\euler=$ $4$ (vertices) - $5$ (edges) + $2$ (faces) - $0$ (cells) $=1$. It contains 2 triangles $\mathbf{A}$ and $\mathbf{B}$ in Fig.~\ref{fig:topo_euler} (i), and 
+the fractional Euler characteristic of each element is shown in Fig.~\ref{fig:topo_euler} (ii). 
+% The contribution of each element is initialized in orange for vertices and blue for edges. 
+Note that both vertex $\mathbf{b}$ and $\mathbf{d}$ are shared between $\mathbf{A}$ and $\mathbf{B}$, so their fractional Euler characteristic within each triangle is only $\frac{1}{2}$. The same rationale applies to the fractional Euler characteristic $\frac{1}{2}$ for the edge $(\mathbf{b}, \mathbf{d})$ within each triangle. As an initialization step for our GPU-based tet-cell clipping, whenever a tetrahedral mesh is inputted to the GPU, these fractional Euler characteristics are included alongside the mesh, derived from the combinatorial structure of the tetrahedral mesh.
+% Here we only consider the restricted elements formed from triangle $A$ relates to sphere $\msphere_X$.
+
+\textit{Inheritance of Fractional Euler Characteristics during RPD Clipping}. During the parallel execution of clipping process \cite{ray2018meshless}, the half-space $\halfspace(\msphere_x, \msphere_y)$ of two medial spheres $\msphere_x$ and $\msphere_y$ cuts each triangle into two parts, thus new vertices and edges emerge. The fractional Euler characteristics of new vertices are inherited from their pre-clipped edges, and those of the new edges are inherited from its pre-clipped faces. For the example of Fig.~\ref{fig:topo_euler}, the new vertex $\mathbf{f}$ inherits the fractional Euler characteristic $\frac{1}{2}$ from its pre-clipped edge $(\mathbf{b}, \mathbf{d})$, and the new edge $(\mathbf{e}, \mathbf{f})$ inherits the fractional Euler characteristic $1$ from its pre-clipped face $\mathbf{A}$. Note that during the clipping process, although the new generated vertices, edges, and faces could be shared between different cells, we no longer divide their fractional Euler characteristics. For example, in Fig.~\ref{fig:topo_euler} (iii), although the new edge $(\mathbf{e}, \mathbf{f})$ is shared between two cells $\mathbf{A}_x$ and $\mathbf{A}_y$, we only set its fractional Euler characteristic as $1$ for cell $\mathbf{A}_x$, and $1$ for cell $\mathbf{A}_y$. This is because the use of fractional Euler characteristics is to facilitate the easy counting of Euler characteristic of each restricted power element associated with a particular sphere. For the example of Fig.~\ref{fig:topo_euler} (iv), we are only interested in the Euler characteristics for the restricted elements related to sphere $\mathbf{m_x}$, thus the fractional Euler characteristics of those newly generated vertices and edges will not be shared with the other spheres.
+
+Through such inheritance, the fractional Euler characteristic of all restricted elements (RPCs, RPFs, RPEs) for sphere $\msphere_x$ can be obtained on-the-fly during the parallel clipping process. In Fig.~\ref{fig:topo_euler} (iv), the final RPFs of sphere $\mathbf{m}_x$ consists of two convex hulls $\mathbf{A}_x$ and $\mathbf{B}_x$, and its Euler characteristic can be computed by $\euler(\mathbf{A}_x)+\euler(\mathbf{B}_x)=1$, where: 
+% \vspace{-8pt}
+\begin{equation}
+\begin{aligned}
+\euler(\mathbf{A}_x)=(1+1+\frac{1}{2}+\frac{1}{2})-(1+1+1+\frac{1}{2})+(1)=\frac{1}{2},\\
+\euler(\mathbf{B}_x)=(1+1+\frac{1}{2}+\frac{1}{2})-(1+1+1+\frac{1}{2})+(1)=\frac{1}{2}.
+\end{aligned}
+\end{equation}
+% \vspace{-8pt}
+
+For each medial sphere, we collect the fractional Euler characteristics for all of its restricted elements (RPCs, RPFs, RPEs) during the runtime of clipping process, then check if the target Euler characteristic for each element is expected or not, \eg in Fig.~\ref{fig:topo_fix} (a), the sphere $\msphere_1$ has its RPC $\rpc(\msphere_1)$ with $\euler(\rpc(\msphere_1))=0$. To fix this issue, we search all surface triangles among the RPC of sphere $\msphere_1$ and target the furthest one as the \textit{pin point} and uses the \textit{sphere-shrinking} algorithm (see Sec.~{\ref{sec:pre}}) to add a new sphere $\msphere_2$. After that, the RPF between $\msphere_1$ and $\msphere_2$ has CC number $\beta_0=2$, which will trigger the insertion of a new sphere $\msphere_3$, with the same process described in Sec.~\ref{sec:cc_number}.
+
+
+\subsection{Medial Feature Preservation}
+\label{sec:fix_extf_intf}
+
+
+\begin{figure}[!h]
+% \vspace{-5pt}
+    \centering
+    \begin{overpic}[width=0.8\linewidth]{figs/method/fix_extf.jpg}
+    \put(10, 0){\textbf{(a)}}
+    \put(63, 0){\textbf{(b)}}
+    % (a)
+    \put(18, 22){$\msphere_a$}
+    \put(32, 10){$\msphere_b$}
+    \put(39, 16){$\msphere_c$}
+    % (b)
+    \put(71, 22){$\msphere_a$}
+    \put(85, 10){$\msphere_b$}
+    \put(92, 16){$\msphere_c$}
+    \put(85, 19){$\msphere_x$}
+    \end{overpic}
+    \caption{Illustration of external feature preservation. (a) A non-feature medial sphere $\msphere_b$ destroys the connectivity of two zero-radius feature spheres $\msphere_a\msphere_c$ in the medial mesh. (b) Adding a new zero-radius medial sphere $\msphere_x$ could preserve the  connectivity of external feature.}
+    \label{fig:fix_extf}
+    % \vspace{-5pt}
+\end{figure}
+
+
+\textit{External features}, such as convex sharp edges and  corners where more than two convex sharp edges coincide, are commonly seen in CAD models and are pre-detected as input for our algorithm. We adopt the similar feature preservation strategies as MATFP~\cite{2022MATFP}, as shown in Fig~\ref{fig:fix_extf}. 
+Since the generated medial mesh should pass through points where the surface is locally convex and non-smooth, we place zero-radius $T_1^2$ medial spheres on convex edges and a single zero-radius $T_1^u$ ($u \geq 3$) medial sphere at each corner.
+Unlike MATFP which starts with a dense number of initial spheres, our method begins with a smaller set of non-feature medial spheres. Hence, instead of removing redundant non-feature spheres that `invade' the RPCs of two neighboring feature spheres on a sharp edge, we examine the individual RPC and add new zero-radius feature spheres iteratively if any sharp edge belongs to the cell of a non-feature sphere. As a result, all convex sharp edges reside in cells corresponding to some zero-radius feature spheres, which preserves the convex sharp edges in the generated medial mesh as a dual of volumetric RPD. 
+For \textit{corners}, we adopt the same corner preservation strategy as MATFP~\shortcite{2022MATFP}, where we approximate the medial mesh structure within a small, selected region around the corner. This scheme operates by recursively tracing the medial axis sheets, beginning from those adjacent to convex sharp edges, until their intersecting seams are identified.
+On a \textit{concave edge}, the medial spheres tangential to this feature are not zero-radius. To achieve a smooth transition on the medial axis, similar to MATFP~\shortcite{2022MATFP}, we densely sample medial spheres using the \textit{sphere-shrinking} algorithm~\shortcite{ma20123shrink} (see Sec.~\ref{sec:tech_sphere_gen}), with tangent surface points selected on the concave edge acting as the `pin'. For more details on the operations used to preserve \textit{corners} and \textit{concave features}, please refer to MATFP~\cite{2022MATFP}.
+
+\begin{figure}[!h]
+% \vspace{-5pt}
+    \centering
+    \begin{overpic}[width=0.8\linewidth]{figs/method/fix_intf.jpg}
+    \put(32, 0){\textbf{(a)}}
+    \put(86, 0){\textbf{(b)}}
+    % (a)
+    \put(5, 20){$\msphere_a$}
+    \put(15, 10){$\msphere_b$}
+    % (b)
+    \put(58, 20){$\msphere_a$}
+    \put(71, 9){$\msphere_b$}
+    \put(65, 14){$\msphere_x$}
+    \end{overpic}
+    \caption{Illustration of internal feature preservation. (a) An ill-posed connection (yellow line) of two $T_2$ spheres $\msphere_a\msphere_b$ on two different medial sheets. (b) The internal medial feature (red line) is preserved after inserting a $T_3$ sphere $\msphere_x$.}
+    \label{fig:fix_intf}
+    % \vspace{-5pt}
+\end{figure}
+
+\textit{Internal features} are preserved by inserting new internal feature spheres after detecting the deficiency, similar to MATFP~\cite{2022MATFP}. We show an illustration in Fig.~\ref{fig:fix_intf}. Here we maintain a queue of all medial edges in the medial mesh, and check whether two connected medial spheres of each edge belong to the same medial sheets as they touch the same surface regions using the surface part of their RPCs.
+
+% The medial axis is composed of sheet, singular curves and boundary curves. Sheet is \red{todo}. Singular curves is the joint of three sheets, and boundary curves is 
+
+\subsection{Geometric Preservation}
+\label{sec:fix_geo}
+
+The medial mesh generated through the above steps is topologically correct and captures medial features. However, its reconstruction may not geometrically converge to the input shape, since we adaptively insert spheres from a low number. We propose an error-bounding strategy so that the geometric error from the input shape to the enveloping volume of medial mesh is bounded by a user-controlled threshold $\geoerror$. 
+
+
+\begin{figure}[!h]
+% \vspace{-5pt}
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/method/fix_geo.jpg}
+    \put(20, -2){\textbf{(a)}}
+    \put(70, -2){\textbf{(b)}}
+    % (a)
+    \put(17, 9){$\mathbf{d}$}
+    % (b)
+    \put(45, 2){$\msphere_1$}
+    \put(64, 2){$\msphere_2$}
+    \put(53, 12){$\mathbf{d}$}
+    \put(56, 16){$\anypoint$}
+    % (c)
+    \put(73, 2){$\msphere_1$}
+    \put(93, 2){$\msphere_2$}
+    \put(82, 10){$\msphere_3$}
+    \put(83, 16){$\anypoint$}
+    \end{overpic}
+    \caption{ Illustration of geometric preservation. (a) We compute the distance $d$ from the sampled points (in red) on external features to the nearest feature enveloping cone and add zero-radius medial sphere (in yellow) if the distance is too large. For other cases (b), we randomly sample surface points and compute their distance to the nearest enveloping primitive (\eg medial cone) of the medial mesh, and insert a new $T_2$ medial sphere (\eg $\msphere_3$) if the distance is too large.}
+    \label{fig:fix_geo}
+\end{figure}
+
+
+For preserving the geometry of external features, we sample points directly on those pre-detected features, such as Fig~\ref{fig:fix_geo} (a) in red, and compute their distance $d$ to the nearest enveloping cone. When the distance is larger than our threshold, which often happens for curved feature lines, we insert a new zero-radius feature sphere (Fig~\ref{fig:fix_geo} (a) in yellow). 
+
+For other cases, we use the distance from any surface sample $\anypoint$ to its closest enveloping element $\melement_t$ as the metric. Each $\melement_t$ can be a medial sphere, a medial cone, or a medial slab (see Sec.~\ref{sec:pre_rpd_mm}). For each surface sample, we traverse all possible enveloping elements defined by the medial mesh and compute its distance to the closest enveloping element on GPU. Fig~\ref{fig:fix_geo} (b) shows an example of the distance from the surface sample $\anypoint$ to a medial cone defined by two medial spheres $\msphere_1$ and $\msphere_2$.
+If the ratio of the distance $d$ over the diagonal of the bounding box is larger than a user-defined threshold $\geoerror$, we insert a new non-feature sphere with the surface sample as the pin point using the sphere-shrinking algorithm \cite{ma20123shrink} (see Sec.~\ref{sec:tech_sphere_gen}), shown in Fig.~\ref{fig:fix_geo} (b) as $\msphere_3$. As more non-feature spheres are inserted, the enveloping volume of the medial mesh is converging to the input shape geometrically. We show an ablation study on the impact of the value of $\geoerror$ in Sec~\ref{sec:ablation_bound}.
+
+
+
+
+
+
+
+
+

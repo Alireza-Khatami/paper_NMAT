@@ -1,0 +1,55 @@
+\section{Introduction}
+
+%\layoutdetails
+
+The medial axis~\cite{blum1967transformation} is a fundamental geometric structure that captures both the topological and geometric properties of a shape. Defined as the set of points within a shape $\model$ that have two or more nearest neighbors on the boundary $\bmodel$, the medial axis $\ma$ effectively represents the skeleton of the shape. The \textit{medial axis transform} (MAT) further augments the medial axis with a radius function, creating a concise representation that encodes the geometry and topology of the input shape. Given the computational complexity of deriving an exact 3D medial axis, existing approaches typically resort to approximations that aim to preserve key properties such as centeredness, topological equivalence, and geometric reconstructability~\cite{tagliasacchi20163d}.
+
+The \textit{medial structure}, composed of interconnected \textit{sheets} (Fig.~\ref{fig:teaser} (e)), \textit{seams}, and \textit{junctions} (Fig.~\ref{fig:teaser} (f))~\cite{giblin2004formal}, provides a natural volumetric decomposition of the medial axis. This structure is particularly valuable for downstream applications such as shape analysis, recognition, and matching, as it remains largely stable under small shape deformations and preserves the topological relationships among key medial points~\cite{leymarie2007medial, chang2008regularizing}.
+Classical methods such as PC~\cite{amenta2001power} and SAT~\cite{miklos2010sat} neglect the underlying medial structure and fail to maintain the thinness property of the medial axis. Their approximated medial meshes often contain many 3-dimensional cells (`closed pockets'), making it impossible to extract the medial structure from their results.
+The seminal work VoxelCore (VC)~\cite{yan2018voxel} constructs a subset of the Voronoi diagram from boundary vertices, enabling medial structure identification via non-manifold analysis~\cite{chang2008medial}. However, it often produces excessive and redundant medial sheets that are difficult to prune effectively, as shown in Fig.~\ref{fig:intro_why}~(a).
+Recent methods such as MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo} leverage restricted power diagrams (RPD) to approximate the medial axis transform (MAT), demonstrating improved preservation of medial structures, especially for CAD models. Nevertheless, both methods share a common limitation: they insert medial spheres on seams upon detecting deficiencies but do not update their positions during optimization. This leads to numerical instability and degraded structural clarity, as illustrated in Fig.~\ref{fig:intro_why} (b). Moreover, both rely on surface-based RPD classification, which frequently misclassifies medial spheres in regions with dense or complex topology. As a result, the final medial meshes often suffer from poor triangle quality, undermining their geometric fidelity and structural soundness.
+% \zz{Why it is important to generate a high-quality medial meshes? It will benefit for some downstream tasks? Did any previous work consider this? If not, why they did not consider it? It is a bit unclear to me since I have not worked on this topic before. Maybe there is a similar doubt from other reviewers. Please add a brief explanation of its importance.}\NW{done}
+
+\begin{figure}[!h]
+    % \vspace{-8pt}
+    \centering
+    \includegraphics[width=0.9\linewidth]{figs/intro_why}
+    % \vspace{-5pt}
+    \caption{The medial mesh generated for a hollow cylinder (rendered transparently) using VC~\cite{yan2018voxel}, MATFP~\cite{2022MATFP}, and our method. Medial seams are shown as red lines, with corresponding spheres highlighted. (a) VC produces excessive medial sheets, resulting in redundant and spurious seams. (b) MATFP generates densely clustered medial spheres around seams, leading to numerical instability and erroneous seam connections (see Sec.~\ref{sec:pre_challenge} for details). (c) Our method produces a high-quality 3D medial mesh with clear structural decomposition. Note that we show zoom-ins at two different scales to better reveal the redundant sheets in VC.}
+    \label{fig:intro_why}
+    % \vspace{-8pt}
+\end{figure}
+
+In this work, we introduce a novel optimization framework for computing the medial axis transform (MAT) that jointly preserves medial structure and achieves high-quality medial mesh generation. Our approach combines a particle-based optimization scheme with a restricted power diagram (RPD) based spherical quadratic error metric (SQEM). The particle-based scheme incorporates a Gaussian energy that promotes an even spatial distribution of medial spheres, while the SQEM constrains their movement to ensure structure-aware optimization. Together, these components enable accurate extraction of medial structures with clean connectivity and well-shaped mesh elements. 
+To prevent medial spheres from drifting away from the underlying medial axis, our SQEM formulation imposes directional constraints derived from the RPD, ensuring that spheres remain within structurally valid regions throughout the optimization.
+
+% \zz{Why using particle-based scheme here, not CVT or others? For efficiency? It is better to add some keywords to highlight the advantages.} \NW{done} 
+While \textit{Centroidal Voronoi Tessellation} (CVT)~\cite{du1999centroidal} offers an alternative for optimizing point distributions in volumetric domains, it requires an additional volume decomposition via a restricted Voronoi diagram (RVD), separate from the existing RPD structure used in our framework. Moreover, CVT aims to distribute points uniformly across the entire shape volume, which conflicts with our objective of concentrating medial spheres specifically along the medial structure. In contrast, our particle-based approach does not require auxiliary volume decomposition and integrates seamlessly with the RPD-based shape representation. 
+Methods such as \textit{Optimal Delaunay Triangulations} (ODT) and \textit{Laplacian smoothing}~\cite{chen2011efficient} rely on a fixed connectivity graph (in our case, the dual of the RPD) during optimization, which is unreliable in early stages due to uneven and unstructured sphere distribution. This makes them unsuitable in our setting, as they make it difficult to enforce uniform distribution of spheres over the medial axis. 
+% Our \href{https://github.com/ningnawang/MATStruct}{\violet{code \ExternalLink}} is available at \href{https://ningnawang.github.io/projects/2025_matstruct/}{our \violet{project website \ExternalLink}}, and the generated medial mesh can be viewed using the tool \href{https://github.com/songshibo/blender-mat-addon}{\violet{blender-mat-addon \ExternalLink}}~\cite{blender-mat-addon}.
+
+
+The main contributions of this work are as follows:
+\begin{itemize}
+\item We present a comprehensive RPD-based optimization framework for generating high-quality 3D medial meshes with structure awareness, effectively preserving medial features, particularly in CAD models which tend to exhibit well-defined and clean geometric features characteristic of human-made designs. 
+% \zz{Why particularly in CAD models? Because it is a more challenging case you want to highlight or they have more structure and feature awareness? How about other organic models or non-manifold models?}
+
+\item We propose a robust volumetric RPD-based sphere classification strategy that significantly improves the accuracy of medial sphere classification compared to surface RPD-based methods. 
+% \zz{If you add section number here, please add the section numbers for all the contribution items (1st and 3rd items).}
+\item We introduce the medial structure error ratio (MSER), a new quantitative metric for evaluating the accuracy and consistency of medial structure extraction across different methods. 
+\end{itemize}
+
+
+% One of the reason is that MATFP and MATTopo classify the medial spheres based on their surface RPC, and if there are multiple spheres close to each other, some sphere may lose their positions on one side of the surface. This will cause some troubles in the classification, result
+
+
+
+% For example, the Voxel Core (VC)~\cite{yan2018voxel} and MATTopo~\cite{wang2024mattopo} provide a strong theoretical guarantee, allowing them to approximate the medial axes of $\mathcal{C}^2$ smooth shapes with homotopy equivalence. 
+
+% Triangle quality, Equilateral triangle
+% The sheets, seams and junctions cannot be properly extracted. 
+
+
+% Another reason is that the sphere-optimization strategy we introduced before also uses the surface information to update the spheres. So it is highly possible that the updated sphere may slightly deviate from their GT positions. 
+
+% So the classify and update medial sphere purely based on the surface RPC may not be an ideal way. Luckily we have volumetric RPC, so we can make good use of this volumetric information. 

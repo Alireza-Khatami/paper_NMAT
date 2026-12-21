@@ -1,0 +1,51 @@
+\section{Problem Statement}
+\label{sec:pre}
+
+In this section, we first define the concept of \textit{medial structure} (Sec.~\ref{sec:pre_structure}), then present two key challenges: medial sphere classification and medial sphere overcrowding, along with our proposed solutions (Sec.~\ref{sec:pre_challenge}). Our guiding principle for structuring the paper is to keep all novel contributions in the main paper, while moving content primarily related to prior work into the supplementary material. References to sections, figures, and tables from the \supmaterial{Supplementary Material} are highlighted in \supmaterial{blue} for clarity.
+
+
+
+\subsection{Medial Structure}
+\label{sec:pre_structure}
+
+
+
+The medial axis structure, referred to as the \textit{medial structure}, is composed of connected \textit{sheets}, \textit{seams}, and \textit{junctions}~\cite{giblin2004formal}. We adopt the same classification of medial spheres as MATFP~\cite{2022MATFP}, which extends Giblin and Kimia's~\shortcite{giblin2004formal} observations to account for sharp edges and corners in CAD models. 
+For a non-smooth model (\ie CAD model) that contains sharp edges and corners, either convex or concave, we use a dihedral angle less than $\pi-\phi$ and greater than $\pi+\phi$ to define the \textit{convex sharp edge} and \textit{concave sharp edge} respectively \cite{abdelkader2020vorocrust, 2022MATFP}. Here $\phi$ is a user-defined variable, and the user can also mark sharp edges manually.
+
+
+\begin{figure}
+	\centering
+	\includegraphics[width=\linewidth]{figs/pre/pre_structure_v6.pdf}
+	\vspace{-10pt}
+	\caption{Left: The medial axis of a cube illustrating the medial structure described in Sec.~\ref{sec:pre_structure}.  Right: 2D illustration of classification (a), overcrowding issues (b) described in Sec.~\ref{sec:pre_challenge} using three spheres with centers $\mcenter_i$, $\mcenter_j$, and $\mcenter_k$, where two of them slightly deviate from the medial axis (shown as a red dotted line). }
+	\label{fig:pre_structure}
+	\vspace{-10pt}
+\end{figure}
+
+
+ Consider the medial axis of a cube as an example, see Fig.~\ref{fig:pre_structure} left. The interior of a cube's medial sheet comprises $T_2$ spheres. Each sheet is bounded by seams (\ie $T_3$) or external feature boundaries (\ie $T_1^2$). Seams terminate at junctions (\ie $T_4$), convex corners (\ie $T_1^3$). This classification facilitates the decomposition of the computed medial axis into distinct components. The seams and junctions define what we refer to as \textit{internal features} of the medial axis, capturing critical structural transitions within the shape. And the convex sharp edges and corners of the object define the \textit{external features}, which encode key geometric details of the original shape boundary.
+
+We use the \textit{medial mesh} $\mmesh$~\cite{li2015qmat} to represent the approximation of a 3D medial axis $\ma$. To construct the medial mesh $\mmesh$, we adopt the same volumetric-RPD-based strategy from MATTopo~\cite{wang2024mattopo}. More details about the definition of medial mesh, the volumetric RPD, and their duality can be found in \supmaterial{Sec.~1} (Supplementary Material).
+
+
+\subsection{Challenges and Our Solutions}
+\label{sec:pre_challenge}
+
+Computing medial structures is difficult because internal features like seams and junctions are hidden within the shape. Prior feature-preserving methods such as MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo} face two key challenges: (1) inaccurate medial sphere classification due to surface-only reasoning, and (2) overcrowded feature spheres near internal structures, leading to tangled connectivity.
+
+\subsubsection{Medial Spheres Classification}
+
+Identifying tangency contacts for medial spheres, particularly for spheres with more than two contacts like $T_3$ and $T_4$, is challenging. MATFP~\cite{2022MATFP} proposed classifying spheres via surface restricted power diagrams (surface-RPD), by counting surface-connected components of each sphere’s power cell. However, this approach assumes spheres lie exactly on the medial axis. In practice, sphere centers often deviate from the axis, as shown in Fig.~\ref{fig:pre_structure} right (a), where surface-connected regions are highlighted with ellipses. Such deviations shift the restricted power cells (RPCs) and lead to misclassifications; for instance, only $\msphere_k$ with center $\mcenter_k$ is correctly classified as a $T_2$ sphere.
+
+
+Fortunately, the volumetric-RPD offers us a better tool to solve the medial sphere classification problem (Challenge 1) by providing volumetric information rather than just surface regions. 
+The medial axis serves as a volumetric encoding that decomposes the shape into sub-volumes in the local region. For instance, in Fig.~\ref{fig:pre_structure} right (b), the medial axis, represented by the red dotted line, divides the shape into two local sub-volumes: an upper and a lower sub-volume. Even if the medial spheres $\msphere_i$ deviate from the medial axis, its volumetric RPCs still maintain intersections with both the upper and lower sub-volumes. Each sample within an RPC can determine its closest projection on the surface. By clustering these projections, we can accurately classify the corresponding medial sphere. 
+
+\subsubsection{Medial Sphere Overcrowding}
+
+To preserve internal features such as seams and junctions, prior methods like MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo} repeatedly insert feature spheres upon detecting deficiencies, but do not update their positions afterward. This often leads to densely clustered spheres near internal features, introducing two key issues. First, classification becomes more difficult, as the associated restricted power cells (RPCs) of tightly packed spheres compete for surface regions. Second, it results in excessive seam connections, creating a tangled internal structure. As shown in Fig.~\ref{fig:pre_structure} right (a), a redundant medial edge is formed between spheres $\mcenter_i$ and $\mcenter_k$. 
+
+
+
+We address this issue by optimizing the positions of inserted spheres using a structure-aware, particle-based strategy. As shown in Fig.~\ref{fig:pre_structure} right (c), after optimization, the spheres are more evenly distributed: the RPC of $\msphere_j$ now separates those of $\msphere_i$ and $\msphere_k$, leading to cleaner, more meaningful connectivity and improved triangle quality in the final medial mesh. Note that while spurious connections like the one in Fig.~\ref{fig:pre_structure} right (a) may still occur after optimization, they are significantly reduced. To further prune such artifacts, we introduce a volumetric-RPD based method for classifying and filtering medial edges and medial faces as part of a post-processing step (see Sec.~\ref{sec:feature_post_processing}). We describe our particle-based formulation in the next section.

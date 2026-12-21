@@ -1,0 +1,109 @@
+% Assumption
+% \theoremstyle{assumption}
+% \newtheorem*{assumption}{Assumption}
+% Definition
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+% Threorem
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+% colors
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\blue}[1]{\textcolor{blue}{#1}}
+\newcommand{\green}[1]{\textcolor{green}{#1}}
+\newcommand{\brown}[1]{\textcolor{brown}{#1}}
+\newcommand{\violet}[1]{\textcolor{violet}{#1}}
+% here we defines all alias/shortcuts
+\newcommand{\rspace}{\mathbb{R}}
+\newcommand{\model}{\mathcal{S}}
+\newcommand{\bmodel}{\partial \mathbf{S}}
+\newcommand{\sample}{P}
+\newcommand{\lfs}{LFS(\mathbf{x})}
+\newcommand{\ma}{\mathcal{M}}
+\newcommand{\mmesh}{\mathcal{M}_s}
+\newcommand{\msphereset}{\Gamma}
+\newcommand{\msphere}{\mathbf{m}}
+\newcommand{\mcenter}{\boldsymbol \theta}
+\newcommand{\medge}{\mathbf{e}}
+\newcommand{\mface}{\mathbf{f}}
+\newcommand{\anypoint}{\mathbf{x}}
+\newcommand{\anypointproj}{\mathbf{p}}
+\newcommand{\anypointnormal}{\mathbf{n}}
+\newcommand{\sharpangle}{\phi}
+\newcommand{\melement}{\mathbf{s}}
+\newcommand{\singular}{\sigma}
+\newcommand{\scaleparam}{\lambda}
+\newcommand{\kernel}{\sigma}
+% tet
+\newcommand{\neigh}{\textit{k}}
+\newcommand{\tetmesh}{\mathcal{T}}
+\newcommand{\tet}{\mathbf{t}}
+% power diagram related
+\newcommand{\powerdist}{d_{pow}}
+\newcommand{\domain}{\Omega}
+\newcommand{\powercell}{\Omega^{pow}}
+\newcommand{\vorcell}{\Omega^{vor}}
+% \newcommand{\powerseg}{\Gamma}
+\newcommand{\euler}{\mathcal{X}}
+\newcommand{\rpd}{\mathcal{Q}}
+\newcommand{\rpset}{\mathbf{\omega}}
+\newcommand{\rpc}{\mathbf{\omega_c}} % restricted power cell
+\newcommand{\brpc}{\partial \mathbf{\omega}} % surfacic rpc
+\newcommand{\rpf}{\mathbf{\omega_f}} % restricted power face
+\newcommand{\rpe}{\mathbf{\omega_e}} % restricted power edge
+\newcommand{\rpv}{\mathbf{\omega_v}} % restricted power edge
+% \newcommand{\rps}{\gamma} % restricted power segment
+\newcommand{\halfspace}{\Pi^{+}}
+% tangent planes
+\newcommand{\tanpl}{\mathbf{PL}}
+\newcommand{\tanpoint}{\mathbf{p}}
+\newcommand{\tannormal}{\mathbf{n}}
+% convex/concave line
+\newcommand{\ccl}{\mathbf{l}}
+\newcommand{\cclpoint}{\mathbf{m}}
+\newcommand{\cclcenter}{\mathbf{x}}
+\newcommand{\cclnormal}{\mathbf{n}}
+\newcommand{\ccldirection}{\mathbf{d}}
+% energy
+\newcommand{\energy}{E}
+\newcommand{\numneighbors}{\mathcal{K}}
+% others
+\newcommand{\E}{\mathrm{E}}
+\newcommand{\RomanNum}[1]{\MakeUppercase{\romannumeral #1}}
+\newcommand{\romannum}[1]{\romannumeral #1}
+\newcommand{\ie}{\textit{i.e., }}
+\newcommand{\eg}{\textit{e.g., }}
+\newcommand{\hd}{\textit{HD}}
+\newcommand{\triangleQ}{\textit{TQ}}
+\def\halfcheckmark{\tikz\draw[scale=0.25,fill=black](0,.35) -- (.25,.05) -- (1,.8) -- (.25,.15) -- cycle (0.75,0.2) -- (0.77,0.2)  -- (0.6,0.7) -- cycle;}
+% appendix
+\newcommand{\pointP}{\mathbf{p}}
+\newcommand{\powl}{\mathbf{l}_{pow}}
+\newcommand{\tri}{\mathbf{t}}
+% fix geo
+\newcommand{\geoerror}{\delta^{\epsilon}}
+% comments
+\newcommand{\NW}[1]{{\color{blue}NW: #1}}
+\newcommand{\XR}[1]{{\color{red}Rui: #1}}
+% \newcommand{\revision}[1]{{\color{blue}#1}}
+\newcommand{\revision}[1]{{\color{violet}#1}}
+\newcommand{\revisionstrike}[1]{{\color{violet}\sout{#1}}}
+\newcommand{\zz}[1]{{\color{orange}[Zichun: #1]}}
+% supplementary material
+\newcommand{\supmaterial}[1]{{\color{blue}#1}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% For checking single/double/font size
+%\usepackage{layouts}
+%\usepackage{calc}
+%\makeatletter
+%\newcommand{\layoutdetails}{%
+%\begin{tabular}{ll}
+% \texttt{\textbackslash{textwidth}} & \printinunitsof{in}\prntlen{\textwidth} \\
+% \texttt{\textbackslash{linewidth}} & \printinunitsof{in}\prntlen{\linewidth} \\
+% Main text font &  \f@size pt \f@family \\
+% \sffamily \small Caption text font &  \sffamily \small \f@size pt \f@family \\
+%\end{tabular}%
+%}
+%\makeatother
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

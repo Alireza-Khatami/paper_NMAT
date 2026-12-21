@@ -1,0 +1,168 @@
+\section{Experiments}
+\label{sec:exp}
+We present both quantitative and qualitative evaluations of the proposed method.
+All experiments are conducted on a machine equipped with a 3.60GHz Intel(R) Core(TM) i7-9700K CPU and 32 GB of RAM.
+We evaluate our method on a total of $100$ CAD models from the ABC dataset~\cite{koch2019abc, xu2024cwf, xu2022rfeps}, as well as $14$ organic models exhibiting diverse topologies. All input models are normalized to fit within the $[0, 1000]^3$ bounding box. For tetrahedral meshing, we use fTetWild~\cite{hu2020ftetwild} with a target edge length parameter $l = 0.5$. We conduct an ablation study in \supmaterial{Sec.~7} (Supplementary Material) to evaluate how different values of $l$, which control the tessellation quality, affect our results. The $\#s$ is the number of generated medial spheres.
+
+% \vspace{-5pt}
+\paragraph{Comparison Methods}
+We compare our method against six state-of-the-art (SOTA) approaches: PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, VC~\cite{yan2018voxel}, MATFP~\cite{2022MATFP}, MATTopo~\cite{wang2024mattopo}, and VMAS~\cite{vmas2024}. Among these, VMAS is a skeletonization method designed to generate sparse medial representations (typically a few hundred spheres), while the others are medial axis approximation methods.
+We include VMAS in our comparison due to its variational formulation. However, VMAS becomes unstable when the target number of spheres increases to several thousand. In such cases, the optimization exhibits oscillatory behavior as spheres are repeatedly inserted and deleted without convergence.
+For a fair comparison, we run VMAS on dense surface meshes (each with over $300\mathrm{k}$ vertices) and incrementally increase the target number of spheres. We terminate the process if the number of spheres does not change for $100$ consecutive iterations, which allows us to evaluate VMAS under its maximum stable capacity.
+% and compare its performance with our method in terms of medial structure quality and robustness.
+
+% \vspace{-5pt}
+\paragraph{Evaluation Metrics}
+To evaluate the quality of the generated medial mesh, we employ three indicators: \textit{Medial Structure Error Ratio} (MSER), \textit{Triangle Quality} (\triangleQ)~\cite{frey1999surface}, and \textit{Topology Error Ratio} (\textit{TER}) (incorrect Euler characteristic ratio). To assess the geometric fidelity between the reconstructed surface and the original input surface, we use the \textit{Hausdorff Distance} ($\hd$) as the evaluation metric. Due to page limits, detailed descriptions of \triangleQ, TER, and $\hd$ are provided in \supmaterial{Sec.~6} (Supplementary Material).
+
+% \vspace{-5pt}
+\paragraph{Medial Structure Error Ratio (MSER)}
+\label{sec:exp_eval_mser}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figs/comp/exp_mser_v3.pdf}
+    \vspace{-5pt}
+    \caption{Illustration of medial structure error ratio (MSER) described in Sec.~\ref{sec:exp_eval_mser}.}
+    \label{fig:exp_mser}
+\end{figure}
+
+To evaluate the accuracy of the computed medial structure, we introduce the \textit{Medial Structure Error Ratio} (MSER), which measures the percentage of misclassified seam and junction spheres. The key idea is that a sphere on a medial sheet should have exactly two distinct tangents on the shape surface. At seams—where multiple sheets intersect—the number of tangents should increase abruptly. MSER is designed to detect such structural transitions.
+To compute MSER, we first recover tangents for each sheet sphere using a robust search strategy, as these spheres may not precisely at GT positions.
+Starting from the closest surface point and normal, Fig.~\ref{fig:exp_mser} (a), we iteratively shift the sphere along the negative normal direction until a second valid tangent $\tanpoint_2$ is found or a maximum of 10 steps is reached, with step sized at $0.01$ times the sphere’s radius. 
+Spheres that fail to find a second tangent (\eg $\msphere_j$ in Fig.~\ref{fig:exp_mser}~(c)) are marked as $T_1$ spikes, often arising from redundant sheets.
+For each seam sphere, we aggregate tangents from neighboring sheet spheres, cluster them, and identify the closest surface point within each cluster region as its representative tangent, see $\msphere_i$ in Fig.~\ref{fig:exp_mser}~(b).  
+If a seam sphere has three tangents (exceeding the tangent count of all its neighboring sheet spheres), it is correctly classified as a seam sphere; otherwise, it is considered misclassified. A misclassified example is shown in Fig.~\ref{fig:exp_mser} (c), where $\msphere_j$ lies on a redundant sheet (blue dotted line), and the seam sphere $\msphere_i$ (detected via non-manifoldness) has only two tangents and is therefore misclassified.
+Junction spheres, where multiple seams intersect, are validated similarly by aggregating tangents from adjacent sheet spheres.
+MSER is finally computed as the ratio of misclassified seam and junction spheres over the total number of such spheres.
+We evaluate MSER on CAD models only, as they typically exhibit well-defined, clean geometric features characteristic of human-made designs, unlike the ambiguous structures often found in organic shapes.
+
+
+
+\begin{table}[t!]
+\caption{Quantitative comparison on $100$ CAD models, taken from the ABC dataset~\cite{koch2019abc}. The \underline{\textbf{best}} scores are emphasized in bold with underlining, while the \textbf{second best} scores are highlighted only in bold.}
+\vspace{-10pt}
+\begin{center}
+\scalebox{0.7}{
+\begin{tabular}{c|c||c|c|c|c|c|c|c}
+\toprule
+ Metrics &   & PC & SAT & VC & MATFP & MATTopo & VMAS & Ours \\ 
+ \midrule
+ \multirow{3}{*}{MSER~$\downarrow$} 
+    & Avg   &- &- &\textbf{0.334} &0.437 &0.485 &- &\underline{\textbf{0.009}}  \\
+    & 85th  &- &- &0.753 &\textbf{0.736} &0.864 &- &\underline{\textbf{0.008}}  \\
+    & 90th  &- &- &0.826 &\textbf{0.808} &0.899 &- &\underline{\textbf{0.015}}  \\ 
+    % & SD~\downarrow    &- &- &0.2971 &0.2720 &   &- &0.0307 \\
+    \midrule
+\multirow{3}{*}{\triangleQ~$\uparrow$} 
+    & Avg &0.421  &0.249  &0.599 &0.423 &0.485 &\textbf{0.699} &\underline{\textbf{0.712}} \\
+    & 85th &0.473  &0.271  &0.667 &0.477 &0.523 &\textbf{0.762} &\underline{\textbf{0.766}} \\
+    & 90th &0.483  &0.277  &0.681 &0.489 &0.535 &\textbf{0.773} &\underline{\textbf{0.777}} \\
+    % & SD~\downarrow &0.067 &\textbf{0.024} &0.066 &0.055 &0.052 &\underline{\textbf{0.014}} &0.062 \\
+    \midrule
+TER~$\downarrow$ 
+    &- &1.00 & 1.00 &0.03 &0.27 &\underline{\textbf{0.00}} &0.87 &\underline{\textbf{0.00}} \\ 
+    \midrule
+\midrule
+\multirow{3}{*}{HD (\%)~$\downarrow$} 
+    & Avg   &2.284 &1.223 &0.977 &\textbf{0.744} &0.805 &1.654  &\underline{\textbf{0.735}}  \\
+    & 85th  &3.533 &1.354 &1.238 &\underline{\textbf{1.029}} &\textbf{1.058} &2.538  &1.194  \\
+    & 90th  &4.272 &1.403 &1.432 &\underline{\textbf{1.114}} &\textbf{1.137} &3.161  &1.625  \\ 
+    % & SD~$\downarrow$  &0.161 & \underline{\textbf{0.002}} &0.017 &0.021 &0.014 &0.012  &\textbf{0.011} \\
+    % \midrule
+\bottomrule
+\end{tabular}}
+% \vspace{-12pt}
+\end{center}
+\label{tab:exp_tab_cad}
+\end{table}
+
+
+
+
+
+
+
+\begin{table}[t!]
+\small
+\caption{Quantitative comparison on $14$ organic models. 
+% The \underline{\textbf{best}} scores are emphasized in bold with underlining, while the \textbf{second best} scores are highlighted only in bold.
+}
+\vspace{-10pt}
+\begin{center}
+\scalebox{0.7}{
+\begin{tabular}{c|c||c|c|c|c|c|c|c}
+\toprule
+ Metrics &   & PC & SAT & VC & MATFP & MATTopo & VMAS & Ours \\ \midrule
+\multirow{3}{*}{\triangleQ~$\uparrow$} 
+    & Avg & 0.391 & 0.224 & 0.415 & 0.431 & 0.496 & \textbf{0.594} &\underline{\textbf{0.691}}\\
+    & 85th & 0.412 & 0.248 & 0.441 & 0.473 & 0.516 & \textbf{0.656} &\underline{\textbf{0.788}}\\
+    & 90th & 0.413 & 0.252 & 0.469 & 0.475 & 0.519 & \textbf{0.667} &\underline{\textbf{0.808}}\\
+    % & SD~$\downarrow$ & 0.025 & 0.019 & 0.048 & 0.050 & 0.024 & 0.062&0.0851 \\
+    \midrule
+TER~$\downarrow$ 
+    &- & 1.00 & 1.00 & 0.07 & 1.00 & \underline{\textbf{0.00}} & 1.00 & \underline{\textbf{0.00}} \\ 
+    \midrule
+\midrule
+\multirow{3}{*}{HD$(\%)$~$\downarrow$} 
+    & Avg   & 2.355 & 1.011 & 0.971 & \underline{\textbf{0.608}} & 0.775 & 1.822 & \textbf{0.624}\\
+    & 85th  & 2.728 & 1.168 & 1.289 & \textbf{1.047} & \underline{\textbf{1.027}} & 3.871 & 1.243\\
+    & 90th  & 2.919 & 1.269 & 1.369 & \underline{\textbf{1.081}} & \textbf{1.108} & 4.578 & 1.348\\ 
+    % & SD~$\downarrow$ & 0.047 & 0.002 & 0.003 & 0.004 & 0.002 & 0.018 &\\
+\bottomrule
+\end{tabular}}
+\vspace{-5pt}
+\end{center}
+\label{tab:exp_tab_organic}
+\end{table}
+
+
+\subsection{Comparisons on CAD Models}
+
+We present the statistics of quantitative comparisons for the $100$ CAD models in Tab.~\ref{tab:exp_tab_cad}. 
+% Since the medial meshes generated by PC, SAT, and VMAS do not preserve the thinness property (i.e., they contain 3-dimensional volumetric cells) and often include numerous closed pockets, we exclude them from the medial structure quality evaluation. Instead, we compare our method with VC~\cite{yan2018voxel}, MATFP~\cite{2022MATFP}, and MATTopo~\cite{wang2024mattopo} using the \textit{Medial Structure Error Ratio} (MSER) metric.
+% For VC, we extract the medial structure via non-manifold analysis, where seams are identified as intersections of multiple manifold sheets, and junctions as intersections of multiple seams. For MATFP and MATTopo, we follow their original sphere classification and feature extraction strategies to identify medial seams and junctions.
+Since PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, and VMAS~\cite{vmas2024} produce medial meshes with 3-dimensional cells (`closed pockets'), violating the thinness property, we exclude them from medial structure evaluation.  Instead, we compare our method with VC~\cite{yan2018voxel}, MATFP~\cite{2022MATFP}, and MATTopo~\cite{wang2024mattopo} using the MSER metric. For VC, seams and junctions are extracted via non-manifold analysis, where seams are defined as intersections of multiple manifold sheets, and junctions as intersections of multiple seams. We use a voxel resolution of $2^8$ and a pruning parameter of $\lambda=0.03$. For MATFP and MATTopo, we adopt their original sphere classification and feature extraction strategies. For medial meshes with relatively few spheres, such as those generated by MATTopo and ours, which typically contain a few thousand spheres (as opposed to hundreds of thousands in VC), we perform mesh subdivision prior to evaluation to ensure sufficient sampling on medial sheets for a fair comparison. Note that the newly added samples during subdivision are excluded from the MSER computation.
+Qualitative and quantitative comparisons using MSER are shown in Fig.~\ref{fig:comp_mser_abc}. An additional comparison with VC under a different pruning setting ($\lambda=0.02$) is shown in Fig.~\ref{fig:comp_vc} to assess structure awareness. Reconstruction quality is evaluated in Fig.~\ref{fig:comp_tq_hd_abc_column}. Our method achieves better structural awareness and triangle quality while maintaining comparable reconstructability to MATFP and MATTopo, with the added benefit of preserving external features and ensuring topological consistency.
+
+
+\subsection{Comparison on Organic Models}
+We further compare our method with six state-of-the-art methods on $14$ organic shapes and report the quantitative results in Tab.~\ref{tab:exp_tab_organic}. Visual comparisons are provided in Fig.~\ref{fig:comp_organic_column}. Our method consistently achieves the best performance in triangulation quality and topology preservation, while attaining near-optimal reconstruction accuracy across all models.
+
+
+
+\begin{table}[!h]
+\small
+\caption{
+Statistics of our running time in seconds. $\#t$ denotes the number of tetrahedra in the input mesh, $\#s$ is the number of generated medial spheres, and $\#\text{itr}$ is the total number of optimization iterations. $S_{\text{Sample}}$ represents the total time spent sampling and projecting RPCs for all medial spheres across all iterations, while $S_{\text{RPD}}$ is the total time for computing the volumetric RPD.
+}
+\vspace{-10 pt}
+\begin{center}
+\scalebox{0.8}{
+\begin{tabular}{c||c|c|c|c|c|c}
+\hline
+Model & $\#t$ & $\#s$ & $S_{\text{Sample}}$ (s) & $S_{\text{RPD}}$ (s) & Total (s) & Figure Reference
+\\
+\hline
+7081 & 1.2k & 846 & 66 & 12 & 360 & Fig.~\ref{fig:comp_mser_abc}\\
+\hline
+40578 & 4.7k & 2.6k & 323 & 54 & 480 & Fig.~\ref{fig:comp_vc}\\
+\hline
+40049 & 5.6k & 2.7k & 337 & 55 & 540 & Fig.~\ref{fig:comp_tq_hd_abc_column}\\
+\hline
+40950 & 2.2k & 1.6k & 337 & 55 & 240 & Fig.~\ref{fig:comp_tq_hd_abc_column}\\
+\hline
+plane & 9.9k & 718 & 177 & 121 & 328 & Fig.~\ref{fig:comp_organic_column}\\
+\hline
+fertility & 8.8k & 2.3k & 336 & 120 & 600 & Fig.~\ref{fig:comp_organic_column}\\
+\hline
+metatron & 9k & 5.7k & 853 & 130 & 1020 & Fig.~\ref{fig:teaser} \\
+\hline
+\end{tabular}}
+\end{center}
+\label{tab:runtime}
+% \vspace{-10pt}
+\end{table}
+
+

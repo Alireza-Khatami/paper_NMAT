@@ -1,0 +1,35 @@
+\begin{figure*}[h!]
+    \centering
+    \begin{overpic}[width=\linewidth]{figs/comp/comp_non_cad_revision.pdf}
+    \end{overpic}
+    \caption{Comparison with PC~\cite{amenta2001power}, SAT~\cite{miklos2010sat}, VC~\cite{yan2018voxel} and MATFP~\cite{2022MATFP} on three organic models. We show the generated medial mesh and the color-coded distribution of two-sided Hausdorff errors between the input surface and the reconstructed surface. Here, $s$ is the number of generated medial spheres. And $\euler$ is the Euler characteristic of the computed medial mesh, where a wrong number is shown in red. $\epsilon^{max}$ is the maximum of two-sided Hausdorff error, as the best result shown in green and the second best shown with underline.}
+    \label{fig:comp_non_cad}
+    % \vspace{-10pt}
+\end{figure*}
+
+
+
+\begin{figure*}[h!]
+    \centering
+    \begin{overpic}[width=0.96\linewidth]{figs/mattopo_results_wo_num.jpg}
+    % left
+    \put(0,93){5227 ($\euler=-5$)}
+    \put(0,80.5){1188 ($\euler=-2$)}
+    \put(0, 70){549 ($\euler=-6$)}
+    \put(0, 56){4123 ($\euler=-3$)}
+    \put(0, 43){11790 ($\euler=0$)}
+    \put(0, 28){11835 ($\euler=0$)}
+    \put(0, 13){13607 ($\euler=-13$)}
+    % right
+    \put(45,93.5){8315 ($\euler=-4$)}
+    \put(45,80.5){10836 ($\euler=-1$)}
+    \put(45, 70){11299 ($\euler=-24$)}
+    \put(45, 56){13026 ($\euler=-4$)}
+    \put(45, 43){14621 ($\euler=-3$)}
+    \put(45, 28){8964 ($\euler=-72$)}
+    \put(45, 13){15094 ($\euler=-8$)}
+    \end{overpic}
+    \caption{Visualization of models shown in Table~\ref{tab:comp_euler}, with their model ID and Euler characteristic $\euler$. From left to right are the input tetrahedral meshes, the generated medial meshes, the surfaces reconstructed from our medial meshes, and the extracted medial features. For the medial features, the black curves are the external features and the red curves are the internal features.}
+    \label{fig:mattopo_results}
+\end{figure*}
+

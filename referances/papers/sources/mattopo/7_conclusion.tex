@@ -1,0 +1,45 @@
+\begin{table}[!t]
+\small
+\caption{Statistic of our running time in seconds. $\#t$ is the number of tets in the given tetrahedral mesh. $\#s$ is the number of generated medial spheres. $\#\text{RPD}$ is the number of volumetric RPD calculated. $S_{topo}$ is the running time of topology preservation step (Sec.~\ref{sec:fix_topo}). $S_{extf}$ and $S_{intf}$ is the running time for preserving external features and internal features (Sec~\ref{sec:fix_extf_intf}). The model's ID\# correspond to those shown in Table~\ref{tab:comp_euler}. }
+% \vspace{-10 pt}
+\begin{center}
+\scalebox{0.9}{
+\begin{tabular}{c||c|c|c|c|c|c|c|c}
+\hline
+Model ID& $\#t$ & $\#s$ & $\#\text{RPD}$ & $S_{topo}$ & $S_{extf}$ & $S_{intf}$ & $S_{geo}$ & Total (s)
+\\
+\hline
+549 & 8k& 7.2k & 34 & 74 & 115 & 376 & 99 & 664\\
+4123 & 1.2k & 5.1k & 35 & 15 & 42 & 109 & 32 & 198\\
+5227 & 1k & 3.2k & 31 & 10 & 22 & 23 &  17 & 72 \\
+8315 & 4k & 1.5k & 37 & 64 & 73 & 444 & 112 & 693 \\
+8964 & 3.6k & 8.7k & 28 & 36 & 113 & 394 & 16 & 559 \\
+10836 & 3.8k & 2.7k & 41 & 30 & 29 & 126 & 63 & 248\\
+\hline
+\end{tabular}}
+\end{center}
+\label{tab:runtime}
+% \vspace{-10pt}
+\end{table}
+
+\section{Limitations and future work}
+\label{sec:limitations}
+
+Our method can produce an approximated MAT that is visually and quantitatively similar to those of MATFP~\cite{2022MATFP} geometry-wise, with less spheres and the additional benefit of topology preservation. 
+Although both our method and MATFP rely on RPD, the former employs volumetric RPD, which necessitates cutting tets by half-spaces inside the volume, while the latter utilizes surface RPD, which only considers the intersection between triangles and half-spaces. Consequently, our method requires more computational time. As the runtime statistics shown in Table~\ref{tab:runtime}, our method takes minutes for each model even though each step's calculation of volumetric RPD on GPU only takes about 1-3 seconds. In the future, we will consider parallelising the feature preserving ($S_{extf}$ and $S_{intf}$) stage as much as possible to reduce the runtime.
+
+Moreover, our current GPU-based implementation may fail to compute RPD if the given tetrahedral mesh has a very large number of tets. For example, the model $\#12280$ in Supplementary Document contains over 5.5 million tets even using the fTetwild~\cite{hu2020ftetwild} with the largest length parameter value $l=1$. We leave this computational issue for future exploration. 
+% We plan to publicize our source code and data online once the paper is accepted.
+
+
+
+%When the number of input tets is too large, our method may even fail to compute a volumetric RPD output. 
+
+% As the runtime statistics shown in Table~\ref{tab:runtime}, our method takes minutes for each model even though each step's calculation of volumetric RPD on GPU only takes about 1-3 seconds. We have observed that the internal feature preservation step takes more time than than other steps. Instead of inserting all possible medial spheres on internal feature by checking all medial edge connections at once (used by MATFP~\cite{2022MATFP}), we favor to generate a small number of medial spheres thus only inserting spheres on features as needed. As a result, we maintain a queue for unchecked medial edges which takes times to run iteratively. \red{In the future work, we may consider parallelising this process so that only the affected local region will be updated to decrease the running time.}
+
+% the checking and inserting step during the internal feature preservation is hard to be parallelized since each step changes the 
+% (1) our method breaks down the global homotopy equivalence problem into a local topology problem by checking two topology invariants (Sec.~\ref{sec:fix_topo}), and this object oriented examination logic is hard to be implemented on GPU, thus is takes more time. 
+
+
+
+

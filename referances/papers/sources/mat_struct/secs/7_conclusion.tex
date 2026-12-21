@@ -1,0 +1,9 @@
+\vspace{-10pt}
+\section{Conclusion and Future Work}
+\label{sec:limitations}
+In conclusion, we present a novel framework for computing  structure-aware medial axis transform using particle optimization constrained by RPD-based SQEM. 
+More analysis, ablation studies and limitations are provided in the \supmaterial{Supplementary Material}.
+Our method focuses on generating structure-aware medial meshes with high triangle quality, while preserving external features and ensuring topological equivalence. However, this comes at the cost of increased computational complexity. In addition to computing the volumetric RPD, our method samples RPCs for each medial sphere and projects those samples onto the input surface. As a result, the overall runtime is higher compared to prior RPD-based methods such as MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo}.
+As shown in Tab.~\ref{tab:runtime}, our method typically requires several minutes per model. The runtime is primarily influenced by the number of tetrahedra in the input mesh ($\#t$) and the number of medial spheres ($\#s$). In future work, we aim to parallelize the RPC sampling step ($S_{\text{Sample}}$) to significantly reduce computational time.
+Moreover, similar to other variational partitioning algorithms, our method does not provide theoretical guarantees on global convergence or optimality. 
+% As future directions, we plan to explore the application of our structure-aware medial meshes to downstream tasks such as hexahedral mesh generation, shape matching, and volumetric segmentation.

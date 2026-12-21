@@ -1,0 +1,364 @@
+%%
+%% This is file `sample-authordraft.tex',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% samples.dtx  (with options: `authordraft')
+%% 
+%% IMPORTANT NOTICE:
+%% 
+%% For the copyright see the source file.
+%% 
+%% Any modified versions of this file must be renamed
+%% with new filenames distinct from sample-authordraft.tex.
+%% 
+%% For distribution of the original source see the terms
+%% for copying and modification in the file samples.dtx.
+%% 
+%% This generated file may be distributed as long as the
+%% original source files, as listed above, are part of the
+%% same distribution. (The sources need not necessarily be
+%% in the same archive or directory.)
+%%
+%% The first command in your LaTeX source must be the \documentclass command.
+% \DocumentMetadata{} % for fixing error "Load hyperref before hyperxmp"
+% \documentclass[sigconf,authordraft]{acmart}
+% \documentclass[acmtog]{acmart}
+%%%% Generic manuscript mode, required for submission
+%%%% and peer review
+% \documentclass[manuscript,screen,review]{acmart}
+% \documentclass[sigconf,anonymous,review]{acmart}
+% \documentclass[acmtog,anonymous,review]{acmart}
+\documentclass[acmtog]{acmart}
+%% NOTE that a single column version may required for 
+%% submission and peer review. This can be done by changing
+%% the \doucmentclass[...]{acmart} in this template to 
+%% \documentclass[manuscript,screen]{acmart}
+%% 
+%% To ensure 100% compatibility, please check the white list of
+%% approved LaTeX packages to be used with the Master Article Template at
+%% https://www.acm.org/publications/taps/whitelist-of-latex-packages 
+%% before creating your document. The white list page provides 
+%% information on how to submit additional LaTeX packages for 
+%% review and adoption.
+%% Fonts used in the template cannot be substituted; margin 
+%% adjustments are not allowed.
+
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    \normalfont B\kern-0.5em{\scshape i\kern-0.25em b}\kern-0.8em\TeX}}}
+
+% %% Rights management information.  This information is sent to you
+% %% when you complete the rights form.  These commands have SAMPLE
+% %% values in them; it is your responsibility as an author to replace
+% %% the commands and values with those provided to you when you
+% %% complete the rights form.
+% \setcopyright{acmlicensed}
+% \acmJournal{TOG}
+% \acmYear{2024} \acmVolume{43} \acmNumber{6} \acmArticle{218} \acmMonth{12}\acmDOI{10.1145/3687763}
+\copyrightyear{2025}
+\acmYear{2025}
+\setcopyright{cc}
+\setcctype{by}
+\acmConference[SA Conference Papers '25]{SIGGRAPH Asia 2025 Conference Papers}{December 15--18, 2025}{Hong Kong, Hong Kong}
+\acmBooktitle{SIGGRAPH Asia 2025 Conference Papers (SA Conference Papers '25), December 15--18, 2025, Hong Kong, Hong Kong}\acmDOI{10.1145/3757377.3763840}
+\acmISBN{979-8-4007-2137-3/2025/12}
+
+
+
+% %% These commands are for a PROCEEDINGS abstract or paper.
+% \acmConference[Woodstock '18]{Woodstock '18: ACM Symposium on Neural
+%   Gaze Detection}{June 03--05, 2018}{Woodstock, NY}
+% \acmBooktitle{Woodstock '18: ACM Symposium on Neural Gaze Detection,
+%   June 03--05, 2018, Woodstock, NY}
+% \acmPrice{15.00}
+% \acmISBN{978-1-4503-XXXX-X/18/06}
+
+
+%%
+%% Submission ID.
+%% Use this when submitting an article to a sponsored event. You'll
+%% receive a unique submission ID from the organizers
+%% of the event, and this ID should be used as the parameter to this command.
+% \acmSubmissionID{1188}
+% \acmJournal{TOG}
+%%
+%% The majority of ACM publications use numbered citations and
+%% references.  The command \citestyle{authoryear} switches to the
+%% "author year" style.
+%%
+%% If you are preparing content for an event
+%% sponsored by ACM SIGGRAPH, you must use the "author year" style of
+%% citations and references.
+%% Uncommenting
+%% the next command will enable that style.
+\citestyle{acmauthoryear}
+% Metadata Information
+% \acmJournal{TOG}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Packages that can be used by TAPS
+\usepackage[boxed,ruled,linesnumbered]{algorithm2e} % For algorithms
+\newcommand{\popline}{\Indm\dosemic}% Undent
+\let\oldnl\nl% Store \nl in \oldnl
+\newcommand{\nonl}{\renewcommand{\nl}{\let\nl\oldnl}}% Remove line number for one line
+\renewcommand{\algorithmcfname}{ALGORITHM}
+\SetAlFnt{\small}
+\SetAlCapFnt{\small}
+\SetAlCapNameFnt{\small}
+\SetAlCapHSkip{0pt}
+\IncMargin{-\parindent}
+\newlength\savedwidth
+\newcommand\whline[1]{\noalign{\global\savedwidth\arrayrulewidth
+                               \global\arrayrulewidth #1} %
+                      \hline
+                      \noalign{\global\arrayrulewidth\savedwidth}}
+\usepackage{enumitem} 
+\usepackage{color, colortbl}
+\DeclareMathOperator*{\argmax}{\arg\!\max}
+\DeclareMathOperator*{\argmin}{\arg\!\min}
+% strikethrough
+\usepackage{soul}
+% Tables
+\usepackage{multirow}
+% checkmarks
+\usepackage{bbding}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% cannot be used by TAPS
+% \usepackage{wrapfig}
+% \newcommand\mycommfont[1]{\footnotesize\ttfamily\textcolor{teal}{#1}}
+% \SetCommentSty{mycommfont}
+% \usepackage{xcolor}
+%\usepackage{natbib}
+% \usepackage[normalem]{ulem}  % cannot be used by TAPS
+% \usepackage[export]{adjustbox}  % cannot be used by TAPS
+% \usepackage[most]{tcolorbox}
+% \newtcolorbox{mybox}{colback=white,colframe=black,left=7 pt,top=5 pt,
+% bottom=0 pt,right=5 pt,boxsep=2 pt,toprule=0.5 pt,leftrule=0.5 pt, bottomrule=0.5 pt, rightrule=0.5 pt,breakable, enhanced, arc=0pt,outer arc=0pt}
+% \usepackage{tabulary}
+% \usepackage{overpic}
+% 
+% external link logo
+% \usepackage{tikz}
+% \newcommand{\ExternalLink}{%
+% \tikz[x=1.2ex, y=1.2ex, baseline=-0.05ex]{% 
+%     \begin{scope}[x=1ex, y=1ex]
+%         \clip (-0.1,-0.1) 
+%             --++ (-0, 1.2) 
+%             --++ (0.6, 0) 
+%             --++ (0, -0.6) 
+%             --++ (0.6, 0) 
+%             --++ (0, -1);
+%         \path[draw, 
+%             line width = 0.5, 
+%             rounded corners=0.5] 
+%             (0,0) rectangle (1,1);
+%     \end{scope}
+%     \path[draw, line width = 0.5] (0.5, 0.5) 
+%         -- (1, 1);
+%     \path[draw, line width = 0.5] (0.6, 1) 
+%         -- (1, 1) -- (1, 0.6);
+%     }
+% }
+% adding sup pdf for arXiv
+\usepackage{pdfpages}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Newcommands
+\input{newcommands}
+
+
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+% \title{Topology-preserving MAT via Restricted Power Diagram}
+%\title{MATStruct: Structure-aware Medial Axis Transform via Variational Feature Consolidation}
+\title{MATStruct: High-Quality Medial Mesh Computation via Structure-aware Variational Optimization}
+
+
+% % % DO NOT ENTER AUTHOR INFORMATION FOR ANONYMOUS TECHNICAL PAPER SUBMISSIONS TO SIGGRAPH 2019!
+
+\author{Ningna Wang}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{University of Texas at Dallas}
+  %\streetaddress{800 W Campbell Rd}
+  %\city{Richardson}
+  \state{Texas}
+  %\postcode{75080}
+  \country{USA}
+}
+\email{ningna.wang@utdallas.edu}
+
+\author{Rui Xu}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{University of Hong Kong}
+  %\streetaddress{}
+  \city{Hong Kong}
+%   \state{}
+  %\postcode{12345}
+  \country{China}
+}
+\email{ruixu1999@connect.hku.hk}
+
+\author{Yibo Yin}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{Wuhan University}
+  %\streetaddress{}
+  \city{Wuhan}
+%   \state{}
+  %\postcode{12345}
+  \country{China}
+}
+\email{yinyb811@gmail.com}
+
+\author{Zichun Zhong}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{Wayne State University}
+  %\streetaddress{}
+  \city{Detroit}
+%   \state{}
+  %\postcode{12345}
+  \country{USA}
+}
+\email{zichunzhong@wayne.edu}
+
+\author{Taku Komura}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{University of Hong Kong}
+  %\streetaddress{}
+  \city{Hong Kong}
+%   \state{}
+  %\postcode{12345}
+  \country{China}
+}
+\email{taku@cs.hku.hk}
+
+\author{Wenping Wang}
+%\orcid{1234-5678-9012-3456}
+\affiliation{%
+  \institution{Texas A\&M University}
+  %\streetaddress{400 Bizzell St}
+  %\city{College Station}
+  \state{Texas}
+  %\postcode{77843}
+  \country{USA}
+}
+\email{wenping@tamu.edu}
+
+\author{Xiaohu Guo}\authornote{Corresponding author}
+%\orcid{1234-5678-9012-3456}
+\affiliation{
+  \institution{University of Texas at Dallas}
+  %\streetaddress{800 W Campbell Rd}
+  %\city{Richardson}
+  \state{Texas}
+  %\postcode{75080}
+  \country{USA}
+}
+\email{xguo@utdallas.edu}
+
+\renewcommand\shortauthors{Wang et. al}
+
+
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+\begin{abstract}
+We propose a novel optimization framework for computing the medial axis transform that simultaneously preserves the medial structure and ensures high medial mesh quality. The \textit{medial structure}, consisting of interconnected \textit{sheets}, \textit{seams}, and \textit{junctions}, provides a natural volumetric decomposition of a 3D shape. Our method introduces a structure-aware, particle-based optimization pipeline guided by the restricted power diagram (RPD), which partitions the input volume into convex cells whose dual encodes the connectivity of the medial mesh. Structure-awareness is enforced through a spherical quadratic error metric (SQEM) projection that constrains the movement of medial spheres, while a Gaussian kernel energy encourages an even spatial distribution. Compared to feature-preserving methods such as MATFP~\cite{2022MATFP} and MATTopo~\cite{wang2024mattopo}, our approach produces cleaner medial structures with significantly improved mesh quality. In contrast to voxel-based, point-cloud-based, and variational methods, our framework is the first to integrate structural awareness into the optimization process, yielding medial meshes with explicit structural decomposition, topological correctness, and geometric fidelity. Our \href{https://github.com/ningnawang/MATStruct}{\violet{code}} is available at \href{https://ningnawang.github.io/projects/2025_matstruct/}{\violet{our project website}}.
+% To encourage further research, our code will be released upon acceptance.
+\end{abstract}
+% \vspace{-10pt}
+
+
+%
+% The code below should be generated by the tool at
+% http://dl.acm.org/ccs.cfm
+% Please copy and paste the code instead of the example below.
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010371.10010396.10010402</concept_id>
+       <concept_desc>Computing methodologies~Shape analysis</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Shape analysis}
+% End generated code
+
+%
+% Keywords. The author(s) should pick words that accurately describe
+% the work being presented. Separate the keywords with commas.
+\keywords{Medial Axis, Quadric Error Metrics, Shape Analysis}
+
+
+\begin{teaserfigure}
+    \centering
+    \includegraphics[width=\linewidth]{figs/pipeline}
+    \vspace{-20pt}
+    \caption{The pipeline of our structure-aware medial axis transform framework. (a) Starting from a tetrahedral mesh with pre-detected convex sharp edges and corners (black curves), our method iteratively optimizes the medial mesh (b)(c)(d) with structure-awareness. The resulting medial structure includes  (e) medial sheets (slightly shrunk inward and rendered in randomly assigned colors) and (f) seams shown in red, and medial junctions shown as blue spheres. Our method is the first to produce clean medial structure representations (e)(f) compared to existing approaches. 
+    }
+    \label{fig:teaser}
+\end{teaserfigure}
+
+%%
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+% \input{newcommands}
+\input{secs/1_introduction}
+\input{secs/2_relatedworks}
+\input{secs/3_prob_statement}
+\input{secs/4_methods}
+\input{secs/5_tech_detail}
+\input{secs/6_results}
+\input{secs/7_conclusion}
+% \newpage
+
+%%
+%% The acknowledgments section is defined using the "acks" environment
+%% (and NOT an unnumbered section). This ensures the proper
+%% identification of the section in the article metadata, and the
+%% consistent spelling of the heading.
+\begin{acks}
+We thank all the anonymous reviewers for their insightful comments. Thanks also go to Shibo Song for helpful discussions. Zichun Zhong was partially supported by the National Science Foundation (OAC-1845962, OAC-1910469, and OAC-2311245). Rui Xu and Taku Komura were partially funded by the Research Grants Council of Hong Kong (Ref: 17210222).
+\end{acks}
+
+
+\newpage
+\input{secs/8_fig_only}
+\input{secs/9_fig_only}
+\clearpage
+
+
+%%
+%% The next two lines define the bibliography style to be used, and
+%% the bibliography file.
+% \newpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{reference}
+
+
+% Add supplementary
+\includepdf[pages=-]{pdf/2025_siga_MATStruct_SupplementaryMaterial.pdf}
+
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-authordraft.tex'.

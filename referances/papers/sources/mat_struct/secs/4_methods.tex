@@ -1,0 +1,141 @@
+\section{Formulation}
+\label{sec:method}
+
+Given a set of seed spheres $\{\msphere_i=(\mcenter_i, r_i)\}_{i=1}^n$ as initialization described in Sec.~\ref{sec:opt_init}, our goal is to optimize their distribution in a structure-aware manner, ensuring that centers are evenly placed along each medial sub-structure (\ie sheet or seam) in the medial mesh $\mmesh$, while also aligning them with the medial axis through projection (Sec.~\ref{sec:tech_sph_proj}). We promote even distribution by minimizing a particle-based repulsion energy (Sec.~\ref{sec:method_particle}). However, we do not allow the repulsion to move spheres arbitrarily as we restrict each sphere’s movement to the sub-structure it belongs to. To achieve this, we constrain the optimization gradients using the solution space derived from RPD-based \textit{Spherical Quadratic Error Metrics} (SQEM) (Sec.~\ref{sec:method_qem}, and Sec.~\ref{sec:particle_grad_proj}). After each optimization step, spheres are projected back onto the medial axis to reinforce structural alignment.
+
+
+
+It is worth mentioning that our method adopts a topology preservation strategy similar to MATTopo~\cite{wang2024mattopo} and requires the computation of a volumetric RPD. As such, we follow the same input assumption: the input must be a manifold tetrahedral mesh with a single connected component, no self-intersections, and no internal cavities. Notably, this `no cavity' assumption is used to preserve topological consistency in the RPD framework, and is satisfied by all CAD and organic models encountered in our experiments.
+
+\begin{figure}[!h]
+\centering
+% 左边图像
+\begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/method/energy_T2T3_v4.pdf}
+    \caption{Illustration of our RPD-based spherical quadratic error metric described in Sec.~\ref{sec:method_qem}.}
+    \label{fig:method_qem}
+\end{minipage} 
+\hfill
+% 右边图像
+\begin{minipage}[t]{0.49\linewidth} 
+    \centering
+    \includegraphics[width=\linewidth]{figs/method/energy_particle_proj_v3.pdf}
+    \caption{Illustration of our gradient projection strategy described in Sec.~\ref{sec:particle_grad_proj}.}
+    \label{fig:energy_particle_proj}
+\end{minipage}
+% \vspace{-20pt}
+\end{figure}
+
+
+
+\subsection{Particle Function}
+\label{sec:method_particle}
+
+
+Crowding of spheres can lead to numerical instability when preserving medial structures (see Fig.~\ref{fig:intro_why}), while a more uniform distribution also improves triangle quality in the final mesh. To optimize sphere distribution, we adopt a particle-based repulsion function inspired by Witkin and Heckbert~\shortcite{witkin1994using} and Zhong et al.~\shortcite{zhong2013particle}.
+Given $n$ spheres with centers $\{\mcenter_i\}_{i=1}^n$, which are treated as particles without radii, we define the \textit{inter-particle energy} between particles $i$ and $j$ as $\energy_{par}^{ij} = e^{-\frac{||\mcenter_j - \mcenter_i||^2}{2\kernel^2}}$,
+where $\kernel$, referred to as the \textit{kernel width}, is the fixed standard deviation of the Gaussian kernel. We discuss the selection of an appropriate $\kernel$ in Sec.~\ref{sec:opt_particle}. Notably, $\energy_{par}^{ij} = \energy_{par}^{ji}$.  
+
+When the forces acting on each particle reach equilibrium, the particles achieve an optimal balanced state with a uniform distribution. The gradient of $\energy_{par}^{ij}$ with respect to $\mcenter_i$ can be interpreted as the force $F_{par}^{ij}$ exerted on particle $i$ by particle $j$:
+\begin{equation}
+F_{par}^{ij} = \frac{\partial \energy_{par}^{ij}}{\partial \mcenter_j} = \frac{(\mcenter_j - \mcenter_i)}{\kernel^2} e^{-\frac{||\mcenter_j - \mcenter_i||^2}{2\kernel^2}}.
+\label{eqn:particle_force}
+\end{equation}
+By minimizing the total energy 
+\begin{equation}
+\energy_{par} = \sum_i \sum_{j, j \neq i} \energy_{par}^{ij}
+\label{eqn:particle}
+\end{equation}
+using the L-BFGS optimization algorithm \cite{zhong2013particle}, we can achieve a uniform sampling of sphere centers. 
+
+However, allowing particles to move freely inside the shape without spatial constraints or structure awareness can lead to undesirable behavior, which will be elaborated more in Sec.~\ref{sec:particle_grad_proj}. To address this, we introduce an RPD-based formulation using the \textit{spherical quadric error metric} (SQEM)~\cite{thiery2013sphere}, which models the squared distance from a sphere to a set of planes.
+
+
+\subsection{RPD-based Spherical Quadratic Error Metrics}
+\label{sec:method_qem}
+The RPD-based SQEM equation for a given sphere $\msphere_i$ is defined as:
+\begin{equation}
+    \text{SQEM}^i = \sum_{\Omega_i} [(\anypointproj_{i_k} - \mcenter_i)^{\top} \anypointnormal_{i_k} - r_i]^2,
+\label{eqn:sqem}
+\end{equation}
+where $\anypointproj_{i_k}$ is the surface projection of the sample $\anypoint_{i_k}$ within the RPC $\rpc(\msphere_i)$ and  $\anypointnormal_{i_k} = \frac{\anypointproj_{i_k} - \anypoint_{i_k}}{||\anypointproj_{i_k} - \anypoint_{i_k}||}$ represents the direction from \(\anypoint_{i_k}\) to its projection $\anypointproj_{i_k}$. Minimizing this equation is equivalent to solving a linear least squares problem, which can be expressed as 
+\begin{equation}
+    \argmin_{\msphere_i}||A\msphere_i - b||^2 ,
+\label{eqn:sqem_ls}
+\end{equation}
+where $\msphere_i$ is a 4D vector representing the sphere’s center and radius $(\mcenter_i, r_i)$, and $A$ is a $4 \times 4$ matrix.
+
+
+Take a 2D rectangle as an example, see Fig.~\ref{fig:method_qem}, where the GT medial axis is shown in dotted red lines. 
+For a sphere $\msphere_i$, shown in red, its RPC touches two sub-volumes within local region, upper and lower, divided by the GT medial axis. 
+For each sample $\anypoint_{i_k}$ 
+% \begin{wrapfigure}{r}{4.4cm}
+%   \vspace{-3.5mm}
+%   \hspace*{-4mm}
+%   \centerline{
+%   \includegraphics[width=4.8cm]{figs/method/energy_T2T3_v4.pdf}
+%   }
+%   \vspace*{-4mm}
+% \end{wrapfigure}
+within an RPC cell, its closest point on the shape’s surface, $\anypointproj_{i_k}$, can be identified. This allows us to assign a normal vector $\anypointnormal_{i_k}$ to $\anypoint_{i_k}$, pointing from $\anypoint_{i_k}$ to $\anypointproj_{i_k}$. The RPD-based SQEM defined at vertex $\anypoint_{i_k}$ measures the distance from the sphere to the plane defined by $\anypointproj_{i_k}$ and the normal $\anypointnormal_{i_k}$. 
+% For samples in \textbf{region \RomanNum{1}} (indicated in green in Fig.~\ref{fig:energy_T2T3}), the SQEM equation evaluates to $0$ because the sphere already touches the top surface of the shape. In contrast, for samples in \textbf{region \RomanNum{2}} (indicated in yellow), the SQEM equation represents the squared Euclidean distance from the sphere to the surface plane, as the sphere does not yet make contact.
+The total SQEM equation across all samples in an RPC cell quantifies how close the sphere is to the shape’s surface, using volumetric information. 
+Its minimizer yields the sphere that best fits those planes in the least-squares sense.
+Similarly, for a junction sphere $\msphere_j$ (shown in blue sphere in Fig.~\ref{fig:method_qem}), its RPC spans multiple local sub-volumes (upper, lower and right). By minimizing the SQEM equation, the sphere is repositioned to the position that ensures proper tangency with multiple surface planes.
+
+Even though the solution space of the RPD-based SQEM minimizer does not exactly align with the definition of medial spheres (which are tangent to at least two surface points rather than to a set of planes), it provides a good approximation of the feasible space of medial spheres. We leverage this approximation to constrain particle movement, as described in the next section.
+
+
+
+
+% \vspace{-5pt}
+\subsection{Structure-Aware Gradient Projection}
+\label{sec:particle_grad_proj}
+
+
+As described above, we aim to prevent particles from moving freely inside the shape without spatial constraints or structure awareness.
+% \begin{wrapfigure}{r}{4.4cm}
+%   \vspace{-3.5mm}
+%   \hspace*{-4mm}
+%   \centerline{
+%   \includegraphics[width=4.8cm]{figs/method/energy_particle_proj_v3.pdf}
+%   }
+%   \vspace*{-4mm}
+% \end{wrapfigure}
+For example, in Fig.~\ref{fig:energy_particle_proj}~(a), consider a particle $\theta_i$ that has moved far from the medial axis, such that the RPC of the corresponding sphere lies entirely within the upper sub-volume. To avoid such issues, we restrict particle movements using RPD spatial information by analyzing the singular values of the matrix $A$ described in Sec.~\ref{sec:method_qem}.
+We denote the four singular values of $A$ as $\singular_1 \geq \singular_2 \geq \singular_3 \geq \singular_4 \geq 0$. The solution space of $\msphere_i$ depends on these singular values:
+
+\vspace{-5pt}
+\paragraph{Case 1}
+If all singular values are significantly greater than $0$, there is no degree of freedom, and $\msphere_i$ can be directly solved from Eq.~\ref{eqn:sqem_ls}. 
+A 2D example is shown in Fig.~\ref{fig:energy_particle_proj} (b), where the blue sphere with center $\mcenter_j$ has an RPC that touches three sub-volumes (upper, lower, and right), fully constraining all degrees of freedom. The projected gradient is set to zero, effectively fixing the sphere for that iteration.
+
+\vspace{-5pt}
+\paragraph{Case 2}
+If only $\singular_4 \approx 0$, the solution space of $\msphere_i$ is constrained to a line space with one degree of freedom. Geometrically, this means the sphere can only move along a specific line. We compute the tangent vector $\mathbf{v}$ of this line and project the gradient $\mathbf{g_i} = \sum_{j=1}^k F_{par}^{ij}$ onto it as $\mathbf{g_i}^{proj} = \mathbf{v}\mathbf{v}^{\top} \mathbf{g_i}$. 
+A 2D example is shown in Fig.~\ref{fig:energy_particle_proj} (b), where the red sphere with center $\mcenter_i$ has an RPC that intersects both the upper and lower sub-volumes, indicating that its movement is restricted to a specific line.
+
+\vspace{-5pt}
+\paragraph{Case 3}
+If $\singular_{3,4} \approx 0$, the solution space is a plane. We derive this plane from the corresponding singular vectors and obtain its normal $\mathbf{n}$. Similar to Case 2, we project the gradient $\mathbf{g_i}$ onto the plane using $\mathbf{g_i}^{proj} = \mathbf{g_i} - \mathbf{n}\mathbf{n}^{\top} \mathbf{g_i} $.
+
+\vspace{-5pt}
+\paragraph{Case 4}
+If $\singular_{2,3,4} \approx 0$, the seed sphere is too far from the medial axis, and its RPC does not sufficiently constrain its movement. In this case, we set the projected gradient to zero and use the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink}, see Sec.~\ref{sec:tech_sph_proj}, to relocate the seed sphere onto the medial axis.
+
+By projecting the gradient of the particle-based energy function onto the null space of its SQEM minimizer, we ensure that spheres move only in permissible directions while optimizing the even distribution within each sub-structure.
+The null space of SQEM minimizer includes both center and radius dimensions. In our implementation, we constrain the gradient $g_i$ to the first three components (center) and discard the radius. The radius is updated separately (Sec.~\ref{sec:opt_particle}), which prevents it from becoming negative, though centers may still drift outside. To address this, we apply a correction step at the end of each iteration (Sec.~\ref{sec:tech_sph_proj}), projecting such spheres back onto the medial sheet. We also discuss the SQEM numeral stability in \supmaterial{Sec.~2} (Supplementary Material).
+
+
+
+\subsection{Medial Sphere Projection}
+\label{sec:tech_sph_proj}
+
+After each particle optimization, the updated seed spheres ${\msphere_i}$ are projected to their nearest locations on the medial axis $\ma$. We avoid performing this projection during each particle iteration, as it introduces abrupt changes in the spheres' positions, potentially causing the particle energy to spike. This energy increase may exceed the energy prior to projection, thereby disrupting the L-BFGS optimization and hindering gradient descent direction finding.
+
+We employ three projection strategies. First, we solve the SQEM in Eq.~\ref{eqn:sqem} as a linear system. For infinite solution spaces (Cases 2 and 3 in Sec.~\ref{sec:particle_grad_proj}), we project the current sphere onto the solution line (Case 2) or solution plane (Case 3) to obtain the closest feasible solution. While SQEM minimizes the squared distance from a sphere to a set of tangent planes in a linear least-squares sense, a medial sphere by definition must be tangent to at least two surface points. Hence, minimizing SQEM alone may not yield accurate medial spheres.
+To address this, our second projection strategy applies the \textit{sphere-optimization} algorithm~\cite{2022MATFP}, which explicitly enforces point-tangent constraints. Please refer to \supmaterial{Sec.~3} (Supplementary Material) for details.
+
+However, when a seed sphere deviates too far from the medial axis (Case 4), even sphere-optimization may fail, especially if the sphere drifts outside the shape. As a fallback, we employ the \textit{sphere-shrinking} algorithm~\cite{ma20123shrink} 
+to project such spheres back onto the medial axis (see Fig.~\ref{fig:post_rpc_shrink} left). Given a pin point $\mathbf{p}$ with normal $\mathbf{n}_p$ on the boundary $\bmodel$, the algorithm iteratively reduces the sphere radius until the sphere $\msphere^t$ becomes a maximal empty ball, maintaining another tangent point $\mathbf{q}^t$ with normal $\mathbf{n}_q^t$.

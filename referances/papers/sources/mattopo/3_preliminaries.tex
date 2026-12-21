@@ -1,0 +1,256 @@
+\section{Preliminaries}
+\label{sec:pre}
+
+\subsection{Medial Axis and Medial Mesh}
+\label{sec:pre_ma}
+
+\paragraph{Medial Aixs} 
+The medial axis $\ma$ of a closed, oriented, and bounded shape $\model \in \rspace^2 \textbackslash \rspace^3$, as shown in Fig.~\ref{fig:pre_mm} (a), is defined as the locus of centers of spheres that are tangent to at least two boundary points of $\model$, without containing any other boundary points in its interior. The \textit{medial axis transform} (MAT) is formed by the medial axis $\ma$ and its radius function. It has been shown that any bounded open set $\model$ is homotopy equivalent to its medial axis $\ma$~\cite{lieutier2004any, miklos2010sat, lieutier2023hausdorff}.
+
+
+\paragraph{Medial Features}
+\label{sec:pre_ma_features}
+
+\begin{wrapfigure}{r}{2cm}
+\vspace{-3.5mm}
+  \hspace*{-4mm}
+  \centerline{
+  \includegraphics[width=25mm]{figs/pre/pre_extf_intf.pdf}
+  }
+  \vspace*{-4mm}
+\end{wrapfigure}
+We follow the same notation for classifying medial spheres as MATFP \cite{2022MATFP}. Taking the medial axis of a cube model as an example. The medial spheres of type $T_2$ are tangent to the boundary of the shape $\bmodel$ at exactly two distinct tangential points, which is the most ordinary case as they lie on 2-manifold \textbf{sheets} of $\ma$. The intersection of three or more sheets forms a \textbf{seam} of $\ma$, consisting of a set of $T_3$ medial spheres tangent to $\bmodel$ at three distinct points. Multiple seams could intersect at a \textbf{junction} sphere of $T_{\geq4}$. 
+The \textbf{internal features} of medial axis include those internal spheres located on seams and junctions. 
+For a non-smooth model (\ie CAD model) that contains sharp edges and corners, either convex or concave, we use a dihedral angle less than $\pi-\phi$ and greater than $\pi+\phi$ to define the \textit{convex sharp edge} and \textit{concave sharp edge} respectively \cite{abdelkader2020vorocrust, 2022MATFP}. Here $\phi$ is a user-defined variable and the user can also mark sharp edges manually.
+For CAD models, the \textbf{external features} of medial axis consist of those convex sharp edges and their associated corners. The medial axis should pass through those surface points that are locally convex and non-smooth. As zero-radius spheres are placed on external features, these medial spheres can be either $T_1^2$ (on a convex edge) or $T_1^{\geq3}$ (on a convex corner). Please refer to Wang et al.~\shortcite{2022MATFP} for a more complete categorization.
+
+
+
+\paragraph{Medial Mesh}
+Following the convention in Q-MAT~\cite{li2015qmat}, we approximate the MAT of a 3D shape using a non-manifold simplicial complex, called \textit{medial mesh} $\mmesh$, consisting of three types of medial primitives: vertices, edges and triangles. Each vertex of $\mmesh$ represents a \textit{medial sphere} $\msphere=(\mcenter, r)$, with center $\mcenter \in \mathbb{R}^3$ and radius $r \in \mathbb{R}$. The union of enveloping volume of all the medial primitives can be used to reconstruct the surface. The enveloping volume of an edge of $\mmesh$ is called a \textit{medial cone}. As shown in Fig.~\ref{fig:pre_mm} (b), medial cone $\mathbf{e}_{ij}$ is a linear interpolation of two spheres $\mathbf{e}_{ij} = t\msphere_i+(1-t)\msphere_j$, $t\in [0,1]$. Similarly, the enveloping volume of a triangle $\mathbf{f}_{ijk}$  of $\mmesh$ is called \textit{medial slab}, shown in Fig.~\ref{fig:pre_mm} (c).
+% Each edge $\mathbf{e}_{ij}$ of $\mmesh$ is a linear interpolation of two spheres $\msphere_i$ and $\msphere_j$. Similarly, each triangle face $\mathbf{f}_{ijk}$ of $\mmesh$ is a linear interpolation of three spheres $\msphere_i$, $\msphere_j$, and $\msphere_k$. 
+% The enveloping volume of edge and triangle of $\mmesh$ is called a \textit{medial cone} in Fig.~\ref{fig:pre_mm} (b) and a \textit{medial slab} in Fig.~\ref{fig:pre_mm} (c), respectively. 
+
+ 
+\begin{figure}[!h]
+    \centering
+    \begin{overpic}[width=0.8\linewidth]{figs/pre/pre_mm.pdf}
+    \put(20, -3){\textbf{(a)}}
+    \put(55, -3){\textbf{(b)}}
+    \put(80, -3){\textbf{(c)}}
+    % (a)
+    \put(5, 16){$\bmodel$}
+    \put(25, 10){$\ma$}
+    % (b)
+    \put(48, 31){$\msphere_i$}
+    \put(54, 5){$\msphere_j$}
+    % (c)
+    \put(84, 32){$\msphere_i$}
+    \put(70, 5){$\msphere_j$}
+    \put(95, 9){$\msphere_k$}
+    \end{overpic}
+    \caption{(a) The medial axis $\ma$ of a shape $\model$ in $\rspace^2$. (b) The medial cone as a linear interpolation of two medial spheres $\msphere_i$ and $\msphere_j$. (c) The medial slab as a linear interpolation of three spheres $\msphere_i$, $\msphere_j$, and $\msphere_k$.}
+    \label{fig:pre_mm}
+    % \vspace{-2pt}
+\end{figure}
+
+
+\subsection{Volumetric Restricted Power Diagram and its Dual}
+\label{sec:pre_rpd_mm}
+
+
+We follow a similar RPD-based strategy as MATFP~\cite{2022MATFP} to construct the medial mesh $\ma_s$ as the approximation of the 3D MAT $\ma$. Here, $\ma_s$ is generated from the \textit{restricted regular triangulation} (RRT), which is the dual of \textit{restricted power diagram} (RPD). The main difference is that MATFP computes the medial mesh $\ma_s$ by selecting a subset of simplices in \textit{regular triangulation} (RT) whose dual elements in \textit{power diagram} (PD) has non-empty intersections with the input shape $\model$, as MATFP relies on surface-RPD only. In this paper, we construct $\ma_s$ directly from the dual of volumetric RPD  (see Sec.~\ref{sec:tech_tet_sphere} for technical details). In this section, we discuss the formal definitions of RPD and its dual.
+
+\begin{figure}[!h]
+    % \vspace{-5pt}
+    \centering
+    \begin{overpic}[width=0.7\linewidth]{figs/pre/dual_mm_rpd.pdf}
+    \put(22, -4){\textbf{(a)}}
+    \put(73, -4){\textbf{(b)}}
+    % (b)
+    \put(76, 25){$\msphere_i$}
+    \put(66, 5){$\msphere_j$}
+    \put(95, 5){$\msphere_k$}
+    \end{overpic}
+    \caption{The duality between the volumetric RPD (a) of three medial spheres and the generated medial mesh (b)}
+    \label{fig:pre_dual_mm_rpd}
+    % \vspace{-5pt}
+\end{figure}
+
+As a generalization of the Voronoi diagram, the power diagram (PD) \cite{aurenhammer1987power} is generated by a set of weighted points, and coincides with the Voronoi diagram in the case of equal weights. 
+The power diagram of a set of medial spheres $\msphereset=\{\msphere_i\}_{i=1}^n$ is a partition of the domain $\domain \subset \rspace^d$ into a set of \textit{power cells}. Each power cell $\powercell_i$ consists of the points $\anypoint \in \domain$ closest to a particular sphere $\msphere_i$ as: 
+\begin{equation}
+    \powercell_i : \{ \anypoint \in\domain | \powerdist(\anypoint,\msphere_i) \leq \powerdist(\anypoint,\msphere_j), j \neq i \},
+\end{equation}
+where $\powerdist(\anypoint,\msphere_i)= ||\anypoint-\mcenter_i||^2 - r_i^2$ is the \textit{power distance} between the point $\anypoint$ and the medial sphere $\msphere_i=(\mcenter_i, r_i)$.
+
+
+A power diagram restricted within a bounded shape $\model$ is called the \textit{restricted power diagram} (RPD) as:
+\begin{equation}
+    \rpd(\msphereset) = \bigcup_{\msphere_i\in\msphereset}\rpc(\msphere_i),
+\end{equation}
+% which consists of a set of \textit{restricted power cells} (RPCs) as $\rpc(\msphere_i)$, \textit{restricted power faces} (RPFs) as $\rpf(\msphere_i, \msphere_j)$, and \textit{restricted power edges} (RPEs) as $\rpe(\msphere_i, \msphere_j, \msphere_k)$. 
+where each sub-domain $\rpc(\msphere_i)$ is the restriction of the power cell $\powercell_i$ of the medial sphere $\msphere_i$ within $\model$:
+\begin{equation}
+    \rpc(\msphere_i) = \powercell_i \cap \model.
+\end{equation}
+% Each RPF is the intersection of two RPCs as $\rpf(\msphere_i, \msphere_j) = \rpc(\msphere_i) \cap \rpc(\msphere_j)$, and similarly each RPE $\rpe(\msphere_i, \msphere_j, \msphere_k)$ is the intersection of three RPCs.
+
+
+
+Fig.~\ref{fig:pre_dual_mm_rpd} (a) shows the RPD of three spheres, where the input volume $\model$ is divided into three sub-domains clipped by three radical hyperplanes. We show its duality in Fig.~\ref{fig:pre_dual_mm_rpd} (b). The duality between the volumetric RPD and the medial mesh $\mmesh$  can be summarized as follows:
+
+
+\begin{itemize}
+    \item Each sub-domain $\rpc(\msphere_i)$ is called a \textit{restricted power cell} (RPC) of medial sphere $\msphere_i$, which is dual to a vertex on $\mmesh$.
+    \item The face shared by two adjacent RPCs is called a \textit{restricted power face} (RPF), $\rpf(\msphere_i, \msphere_j)=\rpc(\msphere_i)\cap\rpc(\msphere_j)$, which is dual to an edge $\mathbf{e}_{ij}$ on $\mmesh$.
+    \item The edge shared by three RPCs is called a \textit{restricted power edge} (RPE), $\rpe(\msphere_i, \msphere_j, \msphere_k)=\rpc(\msphere_i)\cap\rpc(\msphere_j)\cap\rpc(\msphere_k)$, which is dual to a triangle face $\mathbf{f}_{ijk}$ on $\mmesh$. 
+    \item A vertex shared by four RPCs $\rpv(\msphere_i, \msphere_j, \msphere_k, \msphere_s)$ is called a \textit{restricted powper vertex} (RPV), which is dual to a tetrahedron on $\mmesh$, if it exists. Note that all tetrahedra in the medial mesh will be pruned using a geometry-guided thinning algorithm proposed by MATFP~\cite{2022MATFP} (see \ref{sec:tech_thinning} for details).
+\end{itemize}
+
+
+
+
+\subsection{Nerve Theorem and Homotopy Equivalence}
+\label{sec:pre_nerve}
+% \blue{
+% MATFP~\cite{2022MATFP} utilizes the duality of surface RPD to generate a medial mesh, where the surface RPC of a sphere $\msphere_i$ is the restriction of the power cell within the boundary surface of the shape as $\brpc(\msphere_i) = \powercell_i \cap \bmodel$. However, it fails to preserve the homotopy equivalence of medial mesh w.r.t the input 3D shape. To overcome this deficiency, we construct the medial mesh $\mmesh$ directly from the duality of volumetric RPD.
+% }
+
+% In the paper, the approximation of the medial axis is defined as the nerve of the restricted Voronoi regions $\omega(m)$, where $m$ ranges over the set $M$ of selected medial spheres.
+
+In this section, we present our assumptions on the input model, as well as the theoretical foundation of our RPD-based topology-preserving strategy, grounded on the \textit{Nerve Theorem}. 
+
+
+
+\begin{assumption}
+\label{def:assumption}
+The input for our method is a manifold tetrahedral mesh with a single connected component, no self-intersection, and \textbf{no cavity}. 
+It should be noted that this “no cavity” assumption holds for all CAD models and organic models that we found online.
+\end{assumption}
+
+
+\begin{definition}[Nerve]
+\label{def:nerve}
+Let $X$ be a topological space, and $\mathcal{U}=\{U_i\}_{i\in I}$ be any covering of $X$ where $I$ is a set of indices, so $X=\bigcup_{i\in I} U_i$.
+% The \textbf{nerve} of $\mathcal{U}$, denoted $\mathcal{N}(\mathcal{U})$, is defined as the abstract simplicial complex whose vertices are the set $I$, and where any $\emptyset \neq S \subseteq X$ is a simplex in $\mathcal{N}(\mathcal{U})$ if and only if $\bigcap_{s\in S} U_s \neq \emptyset$~\cite{carlsson2021topological}. Equivalently, 
+The \textbf{nerve} of $\mathcal{U}$, denoted $\mathcal{N}(\mathcal{U})$, is defined as a set of finite subsets of the index set $I$. It contains all finite subsets $J\subseteq I$ such that the intersection of the $U_i$ whose sub-indices are in $J$ is non-empty~\cite{carlsson2021topological}:
+\begin{equation}
+    \mathcal{N}(\mathcal{U}) = \Bigl\{ J \subseteq I: \bigcap_{j\in J} U_j \neq \emptyset,~J~\text{finite set} \Bigl\}.
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Nerve Theorem]
+\label{def:nerve_theorem}
+If for each finite subset $J\subseteq I$, the set $\bigcap_{j\in J} U_j$ is either empty or contractible, then $\mathcal{N}(\mathcal{U})$ is homotopy-equivalent to $X=\bigcup \mathcal{U}$, that is, $\mathcal{U}$ is a good cover~\cite{leray1950anneau}.  
+\end{theorem}
+
+
+In the context of this paper, the input shape $\model$ defines the topological space $X$, and RPD $\rpd(\msphereset)$ is a covering $\mathcal{U}$ of $X$ given the set of $n$ medial spheres $\msphereset=\{\msphere_i\}_{i=1}^n$. That is, the RPD $\rpd(\msphereset)$ is a covering of the shape $\model$.
+The medial mesh $\mmesh$, which is computed from the dual of the RPD $\rpd(\msphereset)$, can be considered as the nerve of the RPD $\rpd(\msphereset)$. This is because every simplex of the mesh $\mmesh$, \ie vertex, edge, triangle, tetrahedron, is exactly dual to each RPC, intersecting face (RPF) of two adjacent RPCs, intersecting edge (RPE) of three adjacent RPCs, and intersecting vertex (RPV) of four adjacent RPCs, respectively.
+
+
+
+According to the Nerve Theorem, if every restricted elements (\ie RPCs, RPFs, RPEs, RPVs) are contractible, then the medial mesh $\mmesh$ is homotopy-equivalent to the input shape $\model$.
+%According to the chain rule, we can preserve the homotopy equivalence between the computed medial mesh $\mmesh$ and the input shape $\model$ once we establish the homotopy equivalence between $\mmesh$ and the RPD $\rpd(\msphereset)$.
+
+
+\begin{figure}[!h]
+% \vspace{-5pt}
+    \centering
+    \begin{overpic}[width=0.8\linewidth]{figs/method/topo_fix_shadow.pdf}
+    \put(15, -3){\textbf{(a)}}
+    \put(5, 28){$\msphere_1$}
+    \put(48, -3){\textbf{(b)}}
+    \put(39, 28){$\msphere_1$}
+    \put(58, 28){$\msphere_2$}
+    \put(83, -3){\textbf{(c)}}
+    \put(72, 28){$\msphere_1$}
+    \put(92, 28){$\msphere_2$}
+    \put(88, 40){$\msphere_3$}
+    % (a)
+    \end{overpic}
+    \caption{The duality between the medial mesh (top) and volumetric RPD (bottom) for a 3D torus shape, where the homotopy equivalence does not hold for case (a) and case (b). An additional medial sphere $\msphere_3$ needs to be inserted in order to maintain the homotopy equivalence, as shown in (c). The dual edges are depicted as black dotted lines.}
+    \label{fig:topo_fix}
+    % \vspace{-10pt}
+\end{figure}
+
+
+%Recall that the RPD is defined as $\rpd(\msphereset) = \bigcup_{\msphere\in\msphereset}\rpc(\msphere)$, where $\rpc(\msphere)$ is the \textit{restricted power cell} (RPD) described in Sec.~\ref{sec:pre_rpd_mm}. The Leray's nerve theorem guarantees that 
+% if any intersection of sets in $\rpd(\msphereset)$ is contractible, equivalently 
+%if $\rpset(\gamma)=\bigcap_{\msphere\in\gamma}\rpc(\msphere)$ for $\gamma \subseteq \msphereset$ is either empty or contractible, then the nerve (that is, the medial mesh $\mmesh$) is homotopy-equivalent to the domain $\bigcup_{\msphere\in\msphereset}\rpc(\msphere)$ (that is, the RPD $\rpd(\msphereset)$). It is worth noting that $\rpset(\gamma)$ can represent any type of restricted element, including RPC $\rpc$, RPF $\rpf$, RPE $\rpe$, or RPV $\rpv$.
+If we use $\rpset$ to represent any type of restricted element, including RPC $\rpc$, RPF $\rpf$, RPE $\rpe$, or RPV $\rpv$, the Euler-Poincar\'{e} formula shows:
+\begin{equation}
+    \euler(\rpset)=\beta_0(\rpset) - \beta_1(\rpset) + \beta_2(\rpset),
+\end{equation}
+where $\euler$ is the \textit{Euler characteristic} and $\beta_k$ is the $k$th Betti number representing the number of $k$-dimentional holes in $\rpset$. Since our input shape $\model$ contains no cavity, \ie $\beta_2(\model)=0$, all restricted elements also contains no cavity $\beta_2(\rpset)=0$. The formula can be rewritten as:
+\begin{equation}
+    \euler(\rpset)=\beta_0(\rpset) - \beta_1(\rpset).
+\end{equation}
+% Equivalently, we want to test $\euler(\rpset(\gamma))=1$, $\beta_0(\rpset(\gamma))=1$, and $\beta_1(\rpset(\gamma))=0$. 
+To test whether $\rpset$ is contractible, we need to check whether $\rpset$ is homotopy-equivalent to a one-point space. 
+That is to say, the contractibility of $\rpset$ could be tested by two topological indicators:
+(1) whether its number of \textit{connected components} $\beta_0(\rpset) = 1$; and if so, (2) whether its \textit{Euler characteristic} $\euler(\rpset) = 1$, which implies that its number of `circular' holes $\beta_1(\rpset) = 0$.
+
+
+
+Let us take the shape torus in Fig~\ref{fig:topo_fix} as an example. When we use a single medial sphere $\msphere_1$ to represent the shape, its RPC $\rpc(\msphere_1)$ covers the whole torus but does not have the same topology as the medial sphere, as $\beta_0=1$ but $\euler=0$. The RPC $\rpc(\msphere_1)$ in Fig.~\ref{fig:topo_fix} (b) has $\beta_0=1$ and $\euler=1$ as expected, but its associated RPF $\rpf(\msphere_1, \msphere_2)$ has $\beta_0=2$. In Fig.~\ref{fig:topo_fix} (c) all restricted elements have $\beta_0=1$ and $\euler=1$ for all three medial spheres $\msphere_1$, $\msphere_2$ and $\msphere_3$.  Note that only RPCs and RPFs exist in this example (c) without any RPEs, hence only vertices and edges exist in the dual medial mesh. This contractibility testing process inspires our topology preservation algorithm proposed in Sec.~\ref{sec:fix_topo}.
+
+
+% \red{todo}
+% 输入没有cavity，每个element才不会有cavity
+% 所有test的case都没有cavity
+
+% \subsection{Medial Sphere Generation}
+% \label{sec:pre_sphere_gen}
+
+
+% \begin{figure}[!h]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/pre/pre_shrink_opt.pdf}
+%     \put(20, -3){\textbf{(a)}}
+%     \put(53, -3){\textbf{(b1)}}
+%     \put(82, -3){\textbf{(b2)}}
+%     \end{overpic}
+%     \caption{\red{TODO}}
+%     \label{fig:pre_dual_mm_rpd}
+%     \vspace{-2pt}
+% \end{figure}
+
+
+% We follow the sphere classification method proposed in MATFP~\cite{2022MATFP} to classify medial spheres. We use the following two medial sphere generation strategies for computing medial spheres that are tangent to at least two surface points. It is worth noting that medial spheres generated using these two methods are nearly ground truth spheres.
+
+% \begin{itemize}
+%     \item \textit{Sphere-shrinking} algorithm ~\cite{ma20123shrink} for computing $T_2$ medial spheres that are on \textbf{sheets} of the medial structure, and tangent to two different places on the surface;
+%     \item \textit{Sphere-optimization} algorithm ~\cite{2022MATFP} for computing $T_N$ ($N\geq3$) medial spheres that are on \textbf{seams} or \textbf{junctions} of the medial structure, and tangent to at least three different places on the surface. 
+% \end{itemize}
+
+
+
+
+
+% \subsection{Restricted Power Cells (RPC) Computation}
+
+% A power cell is a convex polyhedron that can be seen as an intersection of half-spaces, just like a Voronoi cell. The only difference is that these half-spaces are not generated by bisectors, but by radical hyperplanes. 
+
+
+
+% We use the data structure introduced by Ray et al.~\shortcite{ray2018meshless} to represent the convex polyhedrons, which is highly compact and well-suited for GPU implementation. Each half-space of the polyhedron is represented by a float4 storing 4 coefficients $(a,b,c,d)$ of plane equation $ax + by + cz + d > 0$. Each vertex of the polyhedron is the intersection of three half-spaces, therefore, is represented by a triplet of integers in a clockwise order, storing indices of three adjacent half-spaces. 
+
+
+% \begin{figure}[!h]
+%     \centering
+%     \begin{overpic}[width=\linewidth]{figs/pre/pre_tet_sphere.pdf}
+%     \put(16, -3){\textbf{(a)}}
+%     \put(49, -3){\textbf{(b)}}
+%     \put(82, -3){\textbf{(c)}}
+%     \end{overpic}
+%     \caption{\red{TODO} pic c has an error!!}
+%     \label{fig:pre_dual_mm_rpd}
+%     \vspace{-2pt}
+% \end{figure}
+
+% To restrict the power cells in an input domain, we extend the `Tet-Cell' strategy proposed by Liu et al.~\shortcite{liu2020RVD}. After discretizing the input volumetric domain into a tetrahedral mesh~\cite{hu2020ftetwild}, we compute the intersection between tetrahedral mesh and power cells. Each step discussed in Sec.~\ref{sec:method} will adaptively insert new medial spheres when topological or geometrical deficiency is detected. We thus only update the RPD partially with cells relating to the newly added medial spheres, instead of re-computing the whole RPD. Please refer to our implementation details in the Supplementary Document for further discussions.
+
+
+
