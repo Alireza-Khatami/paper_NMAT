@@ -1349,6 +1349,864 @@ models. Proc. 9th Eurographics Workshop on Animation and Simulation,
 
 ---
 
+## 2001_Power_Crust_Amenta_SM01_ACM.pdf
+
+
+### Page 1
+
+The Power Crust
+
+Nina Amenta Sunghee Choi Ravi Krishna Kolluri £
+             University of Texas at Austin
+
+Figure 1. Laser range data, the reconstructed watertight polygonal model, and its simpliﬁed medial axis.
+
+Abstract                                                                 We also demonstrate some simple extensions: intentionally leav-
+                                                                      ing holes where there is no data, producing approximate offset sur-
+The power crust is a construction which takes a sample of points      faces, and simplifying the approximate MAT in a principled way to
+from the surface of a three-dimensional object and produces a sur-    preserve stable features.
+face mesh and an approximate medial axis. The approach is to ﬁrst
+approximate the medial axis transform (MAT) of the object. We         1 Introduction
+then use an inverse transform to produce the surface representation
+from the MAT.                                                         Surface reconstruction is increasingly important in geometric mod-
+                                                                      eling for generating surfaces from data points captured from real
+   This idea leads to a simple algorithm with theoretical guarantees  objects, often by laser range scanners but also by hand-held digitiz-
+comparable to those of other surface reconstruction and medial axis   ers, computer vision techniques, edge detection from medical im-
+approximation algorithms. It also comes with a guarantee that does    ages, or other technologies. Industrial applications include reverse
+not depend in any way on the quality of the input point sample. Any   engineering, product design and the construction of personalized
+input gives an output surface which is the ‘watertight’ boundary of   medical appliances.
+a three-dimensional polyhedral solid: the solid described by the
+approximate MAT. This unconditional guarantee makes the algo-            The medial axis transform, or MAT, is a skeletal shape represen-
+rithm quite robust and eliminates the polygonalization, hole-ﬁlling   tation which has been proposed as a tool for various applications in
+or manifold extraction post-processing steps required in previous     shape recognition and manipulation. It represents a solid by the set
+surface reconstruction algorithms.                                    of maximal balls completely contained in the interior, rather than
+                                                                      by the set of points on the boundary (see Figure 2a). Computing
+   In this paper, we use the theory to develop a power crust im-      the exact MAT, given a surface representation, is difﬁcult, but a
+plementation which is indeed robust for realistic and even difﬁcult   simpliﬁed approximate MAT is, in any case, often more useful.
+samples. We describe the careful design of a key subroutine which
+labels parts of the MAT as inside or outside of the object, easy in      The power crust algorithm constructs piecewise-linear approx-
+theory but non-trivial in practice. We ﬁnd that we can handle areas   imations to both the object surface and the MAT given an input
+in which the input sampling is scanty or noisy by simply discard-     point sample S from the object surface. The algorithm is to ﬁrst use
+ing the unreliable parts of the MAT approximation. We demon-          S to approximate the MAT, and then apply an inverse transform to
+strate good empirical results on inputs including models with sharp   the MAT to produce a piecewise-linear surface approximation. The
+corners, sparse and unevenly distributed point samples, holes, and    main tools we use are the Voronoi diagram and a convenient kind
+noise, both natural and synthetic.                                    of weighted Voronoi diagram called the power diagram; these are
+                                                                      deﬁned in Section 2.
+    £Computer Sciences Department, Austin, TX 78712, USA. Supported
+by NSF/CCR-9731977. Ñ ÒØ ×ºÙØ Ü ×º Ù                                     A two-dimensional version of the algorithm is shown in Figure 2.
+
+
+### Page 2
+
+a     b                                                                                   global information about the shape of the object and the distance
+                                                                                          function induced by its surface on IR3. The approximate MAT
+c     d                                                                                   represents this information. Besides enabling later applications, it
+                                                                                          also simpliﬁes the surface reconstruction process: on any input, the
+   e                                                                                      power crust is the ‘watertight’ boundary of the three-dimensional
+                                                                                          solid described by the approximate MAT, with no clean-up post-
+Figure 2. Two-dimensional example of power crust construction. a) An object with its      processing steps required.
+medial axis; one maximal interior ball is shown. b) The Voronoi diagram of S, with the
+Voronoi ball surrounding one pole shown. In 2D, we can select all Voronoi vertices as        Other theoretical guarantees on the quality of the output depend
+poles, but not in 3D. c) The inner and outer polar balls. Outer polar balls with centers  on assumptions about the object surface and the density of the input
+at inﬁnity degenerate to halfspaces on the convex hull. d) The power diagram cells        sample. In a companion paper [3], we prove theoretical guarantees
+of the poles, labeled inner and outer. e) The power crust and the power shape of its      for the power crust which are similar to those of previous Voronoi-
+interior solid.                                                                           diagram based surface reconstruction algorithms, under similar as-
+                                                                                          sumptions. We also give topological and geometric guarantees on
+The MAT is approximated by a subset V of the Voronoi vertices of                          the quality of the reconstructed medial axis, similar to those of [23].
+S, called the poles, which (where S is a good sample) lie near the
+medial axis. The balls surrounding the poles and touching the near-                          Such theoretical results, of course, do not necessarily imply that
+est samples are the polar balls. The polar balls approximate maxi-                        an algorithm is practical. Real input data sets rarely meet any pre-
+mal balls contained in the interior or exterior of F; the radii of the                    cise sampling requirement everywhere. Some of the ideas that are
+polar balls deﬁne weights on the poles. We approximate the inverse                        important in the development of the theory do prove to be useful,
+transform using the power diagram of the set of weighted poles                            however, in developing a robust implementation.
+which, like the usual Voronoi diagram, divides space into polyhe-
+dral cells. We label a subset of the power diagram cells as repre-                           One important area in which the implementation needs to be well
+senting the interior of the object. The subset of the two-dimensional                     designed is in the crucial subroutine which labels each cell in the
+polygonal faces of the power diagram which separate these inner                           power diagram as inside or outside of the object. We perform this
+cells from the outer cells forms our output surface, the power crust.                     labeling by traversing the cell structure. While in theory any traver-
+We connect the inner poles according to the connectivity of their                         sal sufﬁces, in practice it may not be clear how labels should be
+power diagram cells, forming a simplicial complex approximating                           propagated in places where the sampling assumptions fail. We use
+the interior medial axis, which we call the power shape.                                  lemmas about the local geometry to deﬁne a weighting heuristic for
+                                                                                          propagating the labels in which we have the most conﬁdence ﬁrst.
+   The Voronoi diagram is computationally expensive. For the
+billion point sets collected by long-term projects like the Digital                          Another use of the theoretical results is to detect where the MAT
+Michelangelo Project [35] or the IBM digitization of Michelan-                            approximation is unreliable. We ﬁnd that simply discarding unreli-
+gelo’s Pieta´ [8], computing the Voronoi diagram with current codes                       able poles and using the remaining part of the MAT approximation
+is not feasible. Codes exist, however, that can handle the hundred                        gives reasonable outputs. This idea is useful in two contexts: when
+thousand or few million points of many industrial applications.                           there is noise in the data, and for models with sharp corners. Sharp
+                                                                                          corners are a problem for all surface reconstruction algorithms, but
+   The advantage of using the Voronoi diagram is that it produces                         reconstructing the sharp corners of mechanical parts is an important
+                                                                                          problem with industrial applications. Noise arises in laser range
+                                                                                          scanner input, mostly when several scans are combined, and small
+                                                                                          errors in alignment produce point samples that lie near, but not on,
+                                                                                          the surface.
+
+                                                                                             Finally, we demonstrate three simple but useful extensions of
+                                                                                          the algorithm. First, we consider intentionally leaving holes in the
+                                                                                          output surface models where there are large holes in the input data,
+                                                                                          for instance at the bottom of the hand in Figure 1. We characterize
+                                                                                          large holes by examining the polar balls corresponding to the cells
+                                                                                          on either side of the power diagram face.
+
+                                                                                             Second, we construct approximate offset surfaces. The exact off-
+                                                                                          set surface, like the exact MAT, is difﬁcult to compute. But an
+                                                                                          approximate offset surface sometimes sufﬁces, for instance when
+                                                                                          constructing the inside surface of a mold based on a model of the
+                                                                                          outside surface. We get an approximate offset surface just by in-
+                                                                                          creasing the radius of every outer polar ball, and decreasing the
+                                                                                          radius of every inner polar ball, by a constant.
+
+                                                                                             Third, we demonstrate a well-founded simpliﬁcation heuristic
+                                                                                          for the approximate medial axis. The medial axis of a complicated
+                                                                                          object is not really useful for applications like shape decomposition
+                                                                                          or feature recognition, since the medial axis is ‘unstable’ - small
+                                                                                          perturbations of the surface can produce large changes in the true
+                                                                                          medial axis. We produce simpliﬁed approximations that are demon-
+                                                                                          strably impervious to noise.
+
+                                                                                          Related work
+
+                                                                                          There is a large body of related work, concerning surface recon-
+                                                                                          struction, the three-dimensional MAT, MAT simpliﬁcation and our
+                                                                                          main tool, the Voronoi diagram.
+
+                                                                                          Surface reconstruction: Earlier in computer graphics, Usel-
+                                                                                          ton [48] and others investigated the problem of surface reconstruc-
+
+
+### Page 3
+
+tion. Hoppe et al. [32] gave a clean abstraction of the reconstruction  [24, 50]. Etzion proves that for polyhedra this method converges
+problem. Their solution approximated the signed distance function       in the limit to the true MAT, and uses an approximate, but com-
+induced by the surface F, and constructed the output surface as a       binatorially correct, MAT to construct an exact MAT for simple
+polygonal approximation of the zero-set of this function. Curless       objects [23].
+and Levoy [18] gave a really effective algorithm which represents
+the signed distance function on a voxel grid. Their algorithm is de-    MAT simpliﬁcation: The MAT is ‘unstable’ - small perturbations
+signed for very large data sets, and is used in the Digital Michelan-   in the object boundary can induce large features in the medial axis.
+gelo Project [35]. The introduced a post-processing step for hole-      As a result, bumpy objects like the shell in Figure 18 have medial
+ﬁlling.                                                                 axes which are too complicated to be very useful.
+
+   Amenta, Bern and Kamvysselis [2] ﬁrst gave an algorithm with            This common observation is somewhat misleading, however.
+theoretical guarantees, and also deﬁned the poles. Our theoreti-        Parts of the medial axis are unstable, and other parts, corresponding
+cal results [3] are comparable to theirs, and to those in a later and   to signiﬁcant object features impervious to noise, are quite stable.
+simpler version due to Amenta,Choi,Dey and Leekha [4]. Tamal            Several researchers have noted, some by analyzing the action of
+Dey [19] reports that he has extended this algorithm to handle ob-      smoothing functions on the boundary [7], some by considering the
+jects with sharp corners. All these algorithms have the drawback        effect of noise on the medial axis [5, 6], some by studying the ef-
+that they produce a collection of triangles, from which a triangu-      fects of sampling on MAT approximation [3, 12], and still others by
+lated manifold must be extracted in post-processing.                    experience [45, 38, 37], that the maximum solid angle γ formed by
+                                                                        the vectors connecting a medial axis point m to its closest surface
+   Our algorithm is most similar to an old algorithm of Boisson-        points is related to the stability of m, as is the radius of the maximal
+nat [11], which labels a subset of the Delaunay tetrahedra of S as      ball centered at m. These criteria have been used for simpliﬁcation
+the interior of the solid; we eliminate some ambiguities in that la-    of three-dimensional medial axes [5, 45]. We use a very simple for-
+beling algorithm by working with the power diagram of the poles.        mulation of this idea to eliminate parts of the medial axis induced
+Boissonnat and Cazals [12] have recently given an algorithm which       by features below a given noise threshold.
+reconstructs a smooth surface related to the Sibson interpolant of
+the sample points, also with theoretical guarantees.                    Voronoi diagram computation: The applicability of the power
+                                                                        crust depends on the feasibility of computing the three-dimensional
+   Another algorithm based on the Delaunay triangulation is the α-      Voronoi diagram, or more speciﬁcally its dual the Delaunay trian-
+shape algorithm of Edelsbrunner and Mu¨cke [20]. We use many            gulation, so we brieﬂy review the state of the art. Ten years ago
+of the ideas developed in the context of α-shapes, although in a        there were no robust three dimensional Delaunay codes, and simple
+different way. In particular, our inverse transform algorithm and the   randomized theoretical algorithms [16, 29] were just being devel-
+deﬁnition of the power shape is based on the theory of weighted α-      oped. The ﬁrst program based on these methods, Õ ÙÐÐ, uses ﬂoat-
+shapes [21]. A drawback of α-shapes for surface reconstruction is       ing point arithmetic with user-speciﬁed tolerances for robustness.
+that when the sampling is non-uniform it is difﬁcult and sometimes      Somewhat later programs such as ÙÐÐ, the free open-source code
+impossible to choose α so as to balance hole-ﬁlling against loss of     which we use, employ adaptive precision exact arithmetic, evaluat-
+detail.                                                                 ing geometric predicates only to the precision required to produce
+                                                                        a combinatorially correct output. In our experience, ÙÐÐ is about
+   Bernardini et al. [8] have developed a system based, conceptu-       four times slower than Õ ÙÐÐ, but it has the advantage of being
+ally, on α-shapes, while avoiding the computation of the Voronoi        completely robust.
+diagram. This allows them to reconstruct larger models. It would
+be very interesting to combine their ideas with the new geometric       Time(sec)  400
+deﬁnitions we use here, which avoid the drawbacks of α-shapes.                     350
+Another tracing algorithm [27] runs quickly but is unnecessarily                   300      20000  40000  60000  80000 100000  120000  140000  160000
+sensitive to the distribution of the samples.                                      250                               Points
+                                                                                   200
+Medial axis construction and approximation:                                        150
+                                                                                   100
+   The three-dimensional MAT has been proposed as a tool for var-
+ious applications [30, 45] including object decomposition for mesh                  50
+generation [41, 42], bounding objects for collision detection [34],                   0
+CAD [10], shape morphing and animation [40, 46], and motion                              0
+planning [15, 28, 51].
+                                                                        Figure 3. The time required for ÙÐÐ to compute the three-dimensional Delaunay tri-
+   Computing the exact three-dimensional MAT directly is difﬁcult       angulation of a set of random points distributed uniformly on the surface of an ellipsoid
+because of numerical issues. Hoffman [31] gave an early algorithm       scales linearly. Wall-clock time was measured on a 400MHz Sun with 1G memory.
+for the MAT of CSG objects. Finding the exact MAT of polyhe-
+dra given by their boundaries has only recently been demonstrated          Efﬁcient adaptive precision exact arithmetic is an active research
+by Culver, Keyser and Manocha [17] using a tracing algorithm; see       area, and the next generation of 3D Delaunay codes, now in the
+also [43, 36]. But computing the exact MAT of a complicated object      late stages of development, are reported to be about an order of
+model captured from real-world data is probably overkill; a simpli-     magnitude faster than ÙÐÐ. Jonathan Shewchuk [44], at Berkeley,
+ﬁed approximate MAT sufﬁces for applications such as computing          has computed the Delaunay triangulation of 20 million points, and
+bounding volumes, decomposing solids, morphing, or motion plan-         can produce the Delaunay triangulation of 10,000 samples from an
+ning.                                                                   object surface at 1.8 seconds on a Pentium II. At INRIA, Boissonnat
+                                                                        and Cazals [12] report that Devillers’ 3D Delaunay triangulation
+   The idea of approximating the three-dimensional MAT using a          code handles a comparable 500,000 randomly distributed points per
+subset of the Voronoi vertices of a sample of points on the object
+surface is well-known [5, 13, 34, 41, 46, 47], and the connection
+to Voronoi-based surface reconstruction methods has been notes as
+well [2, 6, 26]. When the object boundary is given as well as the
+point sample, it can be used to discard spurious parts of the Voronoi
+diagram and to reﬁne the approximation [47]. Our use of the power
+diagram, and the resulting deﬁnitions of the power crust and the
+power shape are new.
+
+   Another approach is to approximate the MAT using an octree
+
+
+### Page 4
+
+minute (performance is slightly worse for points distributed on a       dense. This is because four sample points close together on F can
+surface).                                                               determine a Voronoi ball whose center lies very near, or right on, F
+                                                                        itself [1, 2]. Such a Voronoi vertex is dual to a very small ﬂat De-
+   Scalability is also an important factor. The worst-case complex-     launay tetrahedron. In two dimensions, in contrast, a Voronoi circle
+ity of a three-dimensional Delaunay triangulation is O´n2µ, but in      determined by three points close together on a curve has to lie far
+general only contrived examples achieve this bound. Experience          from the curve and near the medial axis.
+suggests that many real instances require linear time. To illustrate
+this bit of ‘folklore’, we computed the Delaunay triangulation of       2.3 Power diagram
+different numbers of points distributed on an ellipsoid. The running
+times are shown in Figure 3.                                            Figure 4. The power diagram of four weighted points. A point c with weight ρ2 is
+                                                                        represented by a ball centered at c with radius ρ.
+   Alternatively, one could use an approximate Voronoi diagram
+computation based on space subdivision (eg. [23],[50]) instead of          Our plan is to use the Voronoi diagram to approximate the me-
+the exact Voronoi diagram. This approach might be capable of han-       dial axis with a ﬁnite set of balls. Edelsbrunner [21] showed that
+dling larger inputs. We decided to begin by developing an imple-        ﬁnite sets of balls are intimately related to power diagrams, a kind
+mentation of the exact algorithm, however, since it is actually eas-    of weighted Voronoi diagram. We can think of a ball Bc ρ as a
+ier using current Delaunay codes, and it demonstrates the strengths     point c with weight ρ2. The power distance between an ordinary
+and weaknesses inherent in the power crust construction rather than     unweighted point x in IR3 and Bc ρ is
+possible artifacts of the approximation method.
+                                                                                               dpow´x Bc ρµ d2´c xµ ρ2
+2 Geometric deﬁnitions                                                  where function d represents the usual Euclidean distance. When x
+                                                                        is inside the ball Bc ρ, dpow is negative, and when x is outside, dpow
+Let F be the boundary of a three-dimensional object. To avoid hav-      is positive.
+ing to deal with points at inﬁnity, we assume that F is contained in
+a bounded open region Q. F divides Q into interior and exterior            We can use dpow to deﬁne a weighted Voronoi diagram, the
+solids.                                                                 power diagram. The power diagram is the subdivision of Q into
+
+2.1 Medial axis transform                                               ¾ cells, each cell consisting of the points x Q closest, in power dis-
+                                                                        ¾ tance, to a particular input point v V . Figure 4 shows a two-
+We represent a ball B Bc ρ Q by its center c and radius ρ. We
+say B is empty (with respect to F) if the interior of B contains no     dimensional example.
+point of F. A medial ball is a maximal empty ball; that is, it is          The advantage of using dpow rather than some more natural
+completely contained in no other empty ball. The center of a medial
+ball is either a point with more than one closest point on F, or a      weighted distance function is that the power diagram has polyhe-
+center of curvature of F.                                               dral cells and can be computed by essentially the same algorithm
+                                                                        as the usual Voronoi diagram. As in Figure 4, the face of the power
+Deﬁnition: The medial axis transform of surface F is the set of         diagram separating the cells of two intersecting balls is a subset of
+medial balls. The centers of the medial balls form the medial axis      the plane in which the boundaries of the two balls intersect.
+of F; the MAT includes the radii as well.
+                                                                        3 Constructions
+We could equivalently deﬁne the medial axis as the closure of the
+set of all points with more than one closest point on F. Notice that    Our constructions of the poles, the power crust and the power shape
+either way the medial axis includes both a part inside of F and a       are based on special properties of the Voronoi diagram of a set of
+part outside of F.                                                      points densely distributed on an object surface. To prove theoret-
+                                                                        ical guarantees about the quality of our algorithm requires some
+   The medial axis of a three-dimensional solid is generally a          assumption about the quality of the input sample S with respect to
+(non-regular) two-dimensional surface, but it accurately reﬂects the    the surface F; in practice, we want to implement the algorithm so
+topology of the solid in that it has the same connected components,     as to give good results even when this assumption is not met.
+loops, and so on. Formally, the medial axes of a solid is homotopy
+equivalent to the solid [14].                                           3.1 Sampling assumption
+                                                                        We assume, for the analysis, that surface F is smooth and without
+2.2 Voronoi diagram                                                     boundary. Our assumption about the density of sample S is taken
+                                                                        from [1, 2]:
+The Voronoi diagram of a set S Q of sample points is the subdivi-
+
+¾ sion of Q into cells, each cell consisting of the points x Q closest
+¾ to a particular input point s S (see Figure 2b). Each Voronoi cell
+
+is a convex polyhedron, and the vertices of these polyhedra are the
+Voronoi vertices. A Voronoi vertex v in IR3 is shared by the cells
+of at least four samples. The Voronoi ball centered at v has these
+samples on its boundary, and no samples in its interior. Notice the
+analogy to the maximal empty balls in the deﬁnition of the medial
+axis: a Voronoi ball is a maximal empty ball with respect to S.
+
+   The well-known idea of approximating the medial axis with the
+Voronoi vertices is motivated by this analogy. In fact the vertices of
+the two-dimensional Voronoi diagram approach the medial axis as
+the sampling density goes to inﬁnity, as expected. In three dimen-
+sions, however, the Voronoi diagram can, and usually does, contain
+vertices very close to the surface and far from the medial axis, even
+when F is smooth and the sampling is noise-free and arbitrarily
+
+
+### Page 5
+
+Deﬁnition: The Local Feature Size function, LFS´xµ, is the min-                           outer polar balls forms a good approximation of the complement of
+imum Euclidean distance from point x to any point of the medial                           the object; see Figure 5 for an example.
+
+¾axis. S is an r-sample from F when the distance from any point                           3.3 Power crust
+
+x F to the nearest sample is at most rLFS´xµ.                                             Now we consider the power diagram of the polar balls, which sub-
+                                                                                          divides IR3 into a set of cells.
+Here LFS´xµ serves as a local measure of “level of detail” on F;
+when the medial axis is close to the surface either the curvature is                      Deﬁnition: The power crust is the boundary between the power
+high or some other patch of the surface is nearby. Note that when F                       diagram cells belonging to inner poles and power diagram cells be-
+is smooth, the distance from any point to the medial axis is strictly                     longing to outer poles.
+greater than zero. At a sharp corner of F the medial axis meets the
+surface, and according to our deﬁnition the sampling density would                        Since most points of the interior solid bounded by F are inside the
+have to be inﬁnite.                                                                       union of the inner polar balls, and outside of the union of outer po-
+                                                                                          lar balls, they belong to cells of the power diagram corresponding
+3.2 Poles                                                                                 to inner poles. Similarly most points in the exterior solid belong to
+                                                                                          cells corresponding to outer poles.
+Where the sampling is dense, the Voronoi cell of every sample s
+is long and skinny and perpendicular to the surface. This hap-                               A two-dimensional face of the power crust separates cells corre-
+pens because in directions tangent to the surface the Voronoi cell                        sponding to an inner and an outer pole. The two polar balls should
+is bounded by the proximity of other samples on the same local                            intersect shallowly, if at all, since the inner polar ball is mostly in-
+patch of surface; the reader may wish to refer to Figure 2b for some                      side the object and the outer polar ball is mostly outside (this is
+intuition. We quantify this idea in Lemma 1, below. The Voronoi                           formalized in Lemma 3, below). So the power crust face lies near
+cell of s extends perpendicularly away from the surface. It cannot                        the boundaries of both unions of balls, and hence near the boundary
+extend much farther than the medial axis, because there s ceases                          F of the object. A theorem along these lines is given in [3]. The
+to be the closest surface point and samples on some other patch of                        power crust actually interpolates the input samples in S, which lie
+surface will be closer. Thus, the Voronoi vertices at the two ends of                     on the surface of the union of the inner, and of the outer, polar balls.
+the long, skinny Voronoi cell should lie near the medial axis.
+                                                                                          3.4 Power shape
+   This motivates the selection of the poles [1, 2] as an approxima-
+tion of the medial axis:                                                                  The deﬁnition of the power crust implies a way to connect the poles
+                                                                                          to form a topologically correct [3] approximation of the medial axis
+¾ Deﬁnition: The poles of a sample s S are the farthest vertex                            as a simplicial complex M, which we call the power shape. The ver-
+                                                                                          tices of M are the poles themselves. Inner poles whose cells are ad-
+of its Voronoi cell in the interior of F and the farthest vertex of its                   jacent in the power diagram are connected by simplices in M, as are
+                                                                                          adjacent outer poles. The power shape is a subset of the weighted
+¾Voronoi cell on the exterior of F. Let V be the set of poles, for all                    Delaunay triangulation ( also known as the regular triangulation)
+                                                                                          dual to the power diagram, just as the Delaunay triangulation is dual
+s S.                                                                                      to the usual unweighted Voronoi diagram. While the medial axis of
+                                                                                          F is a two-dimensional surface, the power shape generally contains
+When S is a dense sample, the set V of poles excludes Voronoi ver-                        some very ﬂat, but solid, tetrahedra.
+tices close to F and forms a good estimate of the medial axis, albeit
+as a discrete set of points. Note also that the vectors from s to its                     4 Theory
+poles approximate the surface normals at s.
+                                                                                          The analysis of the power crust is given in the companion paper [3].
+                                                                                          Here we state some key lemmas from the analysis which turn out
+                                                                                          to be useful in developing an implementation which is robust when
+                                                                                          the sampling assumptions do not hold.
+
+Figure 5. A set of inner polar balls and the resulting three-dimensional power crust.                                            β
+The opening at the top of the foot was detected because large inner polar balls protrude
+out of the model, and intentionally left as a hole; see Section 7.1.                      Figure 6. The Voronoi cell of sample s is long and skinny and perpendicular to the
+                                                                                          surface. Lemma 1 states that if the vector from s to a point x in its Voronoi cell is at a
+   To avoid dealing with inﬁnity, we add a set Z of eight points, the                     large angle β to the surface normal, x must be close to s.
+vertices of a large box surrounding F, to S, so that both poles of
+each sample in S are bounded. In our implementation, this box is                            ¾ One key idea driving the algorithm is that when S is sufﬁciently
+ﬁve times larger than the minimum bounding box of S.
+                                                                                          dense, the Voronoi cell of any sample s S is long and skinny and
+  ¾ Each pole v is the center of a Voronoi ball, which we shall call                      perpendicular to the surface F. The ‘skinnyness’ is formalized in
+                                                                                          the following lemma by saying that any point x in the Voronoi cell
+its polar ball. The set of polar balls for all v V gives our approx-                      such that the angle β between vector sx and the surface normal is
+imation of the medial axis transform: the MAT is an inﬁnite set of                        large must be close to s; see Figure 6. For convenience, we write
+balls, and the approximation is the similar ﬁnite set of polar balls.
+
+   The polar balls corresponding to poles inside of F are inner polar
+balls; outer polar balls are deﬁned analogously. The union of the
+inner polar balls forms a good approximation of the object bounded
+by F (we make this quite formal in [3]), and similarly the union of
+
+
+### Page 6
+
+r¼ r ´1 rµ O´rµ, where r is the constant describing the dis-                                5.2 Labeling algorithm
+
+tance between samples in the sampling assumption.                                           We ﬁrst compute the power diagram of all the polar balls, and then
+                                                                                            label the poles as inner or outer by examining the power diagram.
+Lemma 1. ([3], Corollary 12) Let S be an r-sample from a                                    We deﬁne a natural graph on the power diagram cells: two cells
+                                                                                            are connected in the graph if they share a two-dimensional face. In
+asmrcosionthr¼  surface F, for small enough r.  For  any  x  such  that  β                  addition, two cells are connected if they belong to the two poles of
+                , we have d´s xµ κLFS´sµ with                                               the same sample s. We traverse this graph, labeling poles ÒÒ Ö
+                                                                                            or ÓÙØ Ö as we go. When S is well-sampled the simple algorithm
+                κ         r¼                                                                below can be proved correct, using two facts. The ﬁrst is Lemma 3,
+                   sin´β arcsin r¼µ                                                         that an inner polar ball and an outer polar ball can only intersect
+                                                                                            shallowly. The second is that one of the two poles of every sample
+The idea that the Voronoi cell has to be long is formalized simply                          is an inner pole and the other is an outer pole.
+as follows.
+                                                                                               The naive traversal algorithm begins by labeling poles adjacent
+Lemma 2. ([3], page 16) The distance to either pole of a sample                             to points forming the bounding box Z as ÓÙØ Ö and then propa-
+s is at least LFS´sµ.                                                                       gating labels as follows. For any pole p labeled ÓÙØ Ö, if it has
+                                                                                            an unlabeled neighbor q such that the polar balls of p and q inter-
+                   α                                                                        sect deeply (that is, the angle α in Figure 7 is large), we give q
+                                                                                            label ÓÙØ Ö as well. And for each sample s for which p is a pole
+Figure 7. An inner and an outer polar ball can intersect shallowly, if at all, because the  (there might be more than one), we give the other pole of s the label
+dense set of samples separates them. Angle α measures the depth of the intersection.
+                                                                                             ÒÒ Ö. We propagate the labels of inner poles similarly: deeply
+   Another key idea is that when S is an r-sample, for small enough                         intersecting neighbors get labeled ÒÒ Ö, and the opposite pole of
+r, any inner polar ball is almost entirely contained in the interior                        the same sample gets labeled ÓÙØ Ö.
+solid, and any outer polar ball is almost entirely exterior. The fol-
+lowing lemma formalizes this idea by saying that any inner polar                               But because the sampling assumption is not met everywhere, a
+ball and any outer polar ball can only intersect shallowly, as in Fig-                      naive implementation of this graph-traversal algorithm could fail
+ure 7.                                                                                      dramatically - once an error is made, it propagates. Instead, we
+                                                                                            choose which labels to propagate using the following greedy heuris-
+Lemma 3. ([3], Lemma 5) Let S be an r-sample from a smooth                                  tic. We keep track of the “belief” that an unlabeled ball is inner or
+surface F, for small enough r. The angle α at which an inner and                            outer, based on the labels already assigned, and we label and prop-
+an outer polar ball can intersect is O´rµ.                                                  agate the labels of the poles for which we are most conﬁdent ﬁrst.
+
+5 Algorithm                                                                                    Speciﬁcally, each ball keeps track of two values, in and out,
+                                                                                            which lie between 0 (“unknown”) and 1 (“certain”). We start by
+The basic algorithm is a straightforward reﬂection of our strategy:                         giving all poles far away from the bounding box of the original
+ﬁrst estimate the MAT, and then use it to deﬁne the surface approx-                         samples an out value of 1 and an in value of zero, and initialize all
+imation.                                                                                    other balls’ in out values to zero.
+
+         1. Compute the Voronoi diagram of the sample points S.                                We put all the unlabeled poles in a priority queue, with the prior-
+         2. For each sample point, compute its poles.                                       ity determined by the in and out values. If only one of the in or out
+         3. Compute the power diagram of the poles.                                         values is non-zero, we use the non-zero value as the priority. If both
+         4. Label each pole either inside or outside.                                       in and out values are non-zero, it means that the pole is “confused”;
+         5. Output the power diagram faces separating the cells                             we would like to label such poles as late in the process as possible,
+                                                                                            so we give them the priority in out 1, which is between zero
+             of inside and outside poles as the power crust.                                and 1.
+         6. Output the regular triangulation faces connecting
+                                                                                               The algorithm is then to repeatedly remove the top element of
+             inside poles as the power shape.                                               the queue and label it in or out, whichever has the bigger value. We
+                                                                                            then propagate the newly assigned label to the in and out values of
+   Given a good program for Voronoi diagram and power diagram,                              the remaining unlabeled poles, changing their priority in the queue.
+only Steps 2 and 4 require some elaboration.
+                                                                                               We use the local geometry to weight the effect of a newly la-
+5.1 Selecting poles                                                                         beled pole on its neighbors. For a sample s of which p is the pole,
+                                                                                            let β denote the angle formed by p,s and the other pole q of s, so
+In Step 1, we compute the Voronoi diagram of the sample points                              that we have π 2 β π. According to Lemma 1, the denser the
+                                                                                            sampling is, as measured by the parameter r, the larger β should
+¾ S, augmented with the eight vertices Z of the surrounding box. For                        be. So the bigger β is, the more “likely” is it that q should get the
+                                                                                            opposite label from p. We use 0 cos´βµ 1 as the weight of
+each sample point s S, we ﬁnd the farthest Voronoi vertex, p1,                              the connection between p and q.
+which is the ﬁrst pole of s. We then ﬁnd the farthest Voronoi vertex
+p2 such that the vectors s p1 and s p2 have negative dot product.                              According to Lemma 3, two balls with different labels should
+When F is an r-sample for small enough r, p1 and p2 are indeed                              intersect shallowly, as measured by angle α in Figure 7. So the
+the farthest Voronoi vertices of s on either side of F [1]. The cor-                        deeper the intersection, the more “likely” q will have the same label
+rectness of this procedure depends on Lemma 1, and it breaks down                           as p. We set the weight of the connection between p and q to 0
+when the assumption of the Lemma fails.
+                                                                                              cos´αµ 1.
+
+                                                                                               We summarize the labeling algorithm with the pseudo-code in
+                                                                                            Figure 8. Note that once a label is assigned, it is never changed.
+                                                                                            An algorithm which toggles labels to ﬁnd a locally optimal labeling
+                                                                                            might be better, but we have not found it necessary.
+
+
+### Page 7
+
+Label Poles()                                                                                   the remaining inner and outer polar balls. In this case the power
+    For all poles p,                                                                            crust lies near, but does not necessarily contain, the samples.
+        initialize in´pµ out´pµ 0.
+        insert p in the queue.                                                                  Figure 9. When the input sample lies near, but not on, the surface, not all Voronoi cells
+    For each pole p adjacent to points of Z,                                                    are well shaped. We take a pole from the Voronoi cell of sample s only if the cell is well
+        out´pµ 1.                                                                               shaped and the pole is far from s. The resulting sets of polar balls roughly approximate
+        Update Priority(p)                                                                      the MAT.
+    while (queue is not empty)
+        Remove the top element p of the priority queue                                             While we get watertight models from the power crust in the
+        If in´pµ out´pµ, label´pµ in, tmp´pµ in´pµ                                              presence of this characteristic noise in laser range data, as in Fig-
+        Otherwise, label´pµ out, tmp´pµ out´pµ                                                  ures 1,18, and 19, and even with added Gaussian noise as in Fig-
+        For each sample s of which p is the pole,                                               ure 10, clearly we are not producing the optimal reconstructions
+             let q be the other pole of s,                                                      based on all the data.
+
+        £ opp´label´pµµ´qµ max´tmp´pµ wpq opp´label´pµµ´qµµ                                     Figure 10. To demonstrate robustness in the presence of noise, we added Gaussian
+                                                                                                noise to laser range scanner data. The resulting model is still watertight.
+    /* opp´inµ out, opp´outµ in, wpq cos´ psqµ*/
+             Update Priority(q)                                                                 6.2 Sharp corners
+                                                                                                Near a sharp corner, the poles on the inside of the corner will fail
+        For each deeply intersecting neighboring poles q,                                       the above ‘skinnyness’ test, while those on the outside will pass.
+                                                                                                But discarding only the poles on the inside of the corner causes the
+        £ ´label´pµµ´qµ max´tmp´pµ wpq ´label´pµµ´qµµ                                           power crust to collapse and round off the corner.
+
+    /* wpq cos´αµ, α is angle between balls p and q*/                                              Instead, if the user indicates that the model contains sharp cor-
+             Update Priority(q)                                                                 ners, we discard both p1 and p2 for any sample that fails the ‘skin-
+                                                                                                nyness’ test. Nearby power crust faces extend into the region which
+Update Priority(pole p)                                                                         is left uncovered by the discarded poles, extending adjacent smooth
+    If in´pµ 0 and out´pµ 0, pri´pµ in´pµ out´pµ 1.                                             surfaces linearly into the empty region, until they meet at a sharp
+    Otherwise, pri´pµ max´in´pµ out´pµµ.                                                        angle. Figure 12 shows a three-dimensional example of this be-
+                                                                                                havior. Notice that a sharp edge can be reconstructed nicely even
+Figure 8. The labeling algorithm we implemented. This is a special case of the naive            though there are no sample points on the edge itself.
+labeling algorithm, which is provably correct when S and F meet the sampling assump-
+tions.                                                                                             Sharp cornered models of mechanical parts can be produced
+                                                                                                from fairly sparse samples, such as the Renault steering knuckle
+6 Omitting poles                                                                                data shown in Figure 13, which was reconstructed from only 6002
+                                                                                                points.
+The quality of the power crust depends on how well polar balls ap-
+proximate the MAT. When Lemma 1 fails, because F is not smooth
+or because S is too sparse, our procedure for choosing poles breaks
+down and the MAT approximation suffers. Detecting the failure
+of Lemma 1 and omitting the poles of badly-shaped Voronoi cells
+leaves us with an approximation of the portion of the MAT which
+can be estimated from the input sample. We ﬁnd empirically that
+computing the power crust from this partial MAT as usual produces
+good models.
+
+6.1 Noise
+
+One situation in which Lemma 1 fails is when there is signiﬁcant
+
+noise in the data, comparable to or greater than the distance between
+
+samples on the surface. As on the left in Figure 9, some Voronoi
+
+cells are roughly round, and others extend a long way perpendicu-
+
+larly on one side of the surface but not on the other. This kind of
+
+noise is typical when several laser range scans are combined; while
+
+the individual scans are pretty clean, alignment errors between the
+
+scans produce a scattering of samples near the surface.
+
+¾ Instead of just assuming that Lemma 1 is always satisﬁed, our
+iamupsleerm-deenﬁtanteidonetsetismtsattheeλVoorforn¼oiwceelgl eotf  every sample s    S. Given
+                                                                    a lower bound   on LFS´sµ
+
+by evaluating the following ‘skinnyness’ formula at every Voronoi
+
+vertex x:                            d´s xµ sin´β λµ
+
+           LFS´sµ min                                               λ
+
+                           vertex x
+
+This is derived from Lemma 1, estimating arcsin λ by λ for efﬁ-
+ciency, since λ is small.
+
+   According to Lemma 2, for a pole p, d´s pµ LFS´sµ. If the
+distance from a pole to s violates this lower bound, the Voronoi cell
+is misshapen on that side of the surface, and we discard the pole.
+As on the right in Figure 9, the resulting power crust lies between
+
+
+### Page 8
+
+Figure 11. The inner poles of the samples near a sharp corner do not pass the ‘skinny-
+ness’ test. But just discarding the inner poles collapses the power crust at the corner.
+Discarding both poles of the badly-shaped Voronoi cells allows the power crust faces
+formed in nearby well-sampled regions to extend into the region of uncertainty and
+meet at a sharp corner.
+
+                                                                                          Figure 13. All the holes, and even the small notch at the end of the arm, are correct.
+                                                                                          This data was an example of something beyond the capabilities of the algorithm of [2]
+
+Figure 12. Sharp corners with no nearby features can be reconstructed without any            We characterize holes using the idea behind Lemma 3: on well-
+samples on the edge itself. The corner between the cylinder and the top of the cube is    sampled regions of the surface, inner and outer polar balls cannot
+not resolved as well because the polar balls on both sides of the surface are not very    intersect deeply. At a hole, inner polar balls can bulge out of the ob-
+large compared to the sampling density.                                                   ject, as in Figure 5, and outer polar balls can bulge into the interior.
+                                                                                          A power crust face formed by a deeply intersecting pair of polar
+   Notice that when we try to resolve sharp corners on a noisy input,                     balls, one inner and one outer, ﬁlls in the hole in the surface. When
+both poles of every sample could be discarded.                                            the intersecting pair of balls is large (as deﬁned by a user-speciﬁed
+                                                                                          parameter), we can choose to omit the face from the power crust.
+7 Extensions                                                                              Examples are the sea shell in Figure 18 and the foot in Figure 5.
+
+We present a few simple extensions of our algorithm which seem to                         7.2 Approximate offset surfaces
+be of practical importance.
+                                                                                          An ε-offset surface from F is a surface F¼, formed by the points x
+7.1 Holes
+                                                                                          such that the distance from x to the nearest point on F is exactly ε.
+A ‘watertight’ surface representation is desirable in some contexts,                      There is an inside and an outside offset surface from F for every ε.
+for instance as input to a layered manufacturing system or for CSG.                       In terms of the MAT, the inside offset surface is formed by adding
+But we would also like the ﬂexibility to produce surfaces which                           ε to the radius of every ball in the exterior MAT, and subtracting ε
+are not closed manifolds. In general, we would like to be able to                         from every ball in the interior MAT; the outer offset surface can be
+ﬁll in small holes in the data, but not cover over large ones: for                        deﬁned analogously.
+instance, we might want to leave a hole at the bottom of the hand
+in Figure 1, while still ﬁlling in the hard-to-scan gaps between the                         Computing an exact offset surface is difﬁcult, in part because
+ﬁngers. Big holes in the data need not lie on the convex hull or even                     it can differ topologically from F. When F is represented by an
+on any silhouette of the object; for instance the hole inside the shell                   approximate MAT, we can construct an approximate inside offset
+in Figure 18 where the scanner could not reach the visible surface.                       surface of P by increasing the radius of every outer polar ball by ε
+                                                                                          and decreasing the radius of every inner polar ball by ε, and then
+                                                                                          computing the power crust as usual. Since the power crust is always
+                                                                                          the watertight boundary of a solid, the output cannot suffer from
+                                                                                          cracks or self-intersections. Figure 14 shows an example.
+
+                                                                                          7.3 Medial axis simpliﬁcation
+
+                                                                                          The power shape accurately reﬂects the topology of the power crust,
+                                                                                          and it is geometrically correct at least in the sense that an accu-
+                                                                                          rate reconstruction of the surface can be found from the (inner and
+                                                                                          outer) power shape by the inverse transform. But the power shape,
+                                                                                          like the medial axis, of a natural three-dimensional object tends to
+                                                                                          be complicated. This is because small bumps on the surface pro-
+                                                                                          duce large “spikes” in the medial axis. Another way to say this is
+                                                                                          that introducing small perturbations in the surface introduces large
+                                                                                          features in the medial axis. A simpliﬁcation of the medial axis,
+                                                                                          preserving stable shape features but removing those corresponding
+                                                                                          to surface details, can be more useful in some applications such as
+                                                                                          feature recognition or shape decomposition.
+
+
+### Page 9
+
+ing poles whenever we can guarantee that the accuracy of the union
+
+                                                                                            of the remaining polar balls as a representation of the object shape
+                                                                                            is preserved, again to within a user-speciﬁed parameter δ, usually
+                                                                                            less than ε.
+
+                                                                                               We use a greedy method to eliminate redundant polar balls. We
+
+                                                                                            sort the polar balls by radius and examine them in order from largest
+
+                                                                                            to the smallest. For each ball Bc ρ we consider all neighboring balls
+                                                                                            Bp µ in the power shape such that ρ µ. We remove Bp µ if Bp µ is
+                                                                                            contained in the slightly larger ball Bc ρ·δ . If Bc µ is removed, we
+                                                                                            recursively consider removing its neighbors as well.
+
+                                                                                               After polar balls have been eliminated by simpliﬁcation and re-
+
+                                                                                            dundancy checking, we recompute the power diagram of the re-
+                                                                                            maining balls, retaining the original ÒÒ Ö and ÓÙØ Ö labels, and
+                                                                                            extract the new power shape.
+
+Figure 14. An approximate inner offset surface. The transparent yellow surface is the
+original. Like the power crust, the offset surface is always the watertight boundary of
+a solid.
+
+   As described in Section 1, several groups of researchers have                            Figure 16. Above, the power shape of the original hand model and its simpliﬁca-
+independently given similar characterizations of the stable parts of                        tion with 352,985 and 7805 faces respectively. Below, the power shape of the hand
+the medial axis. The method we adopt is similar to that used in [6],                        model with added Gaussian noise and its simpliﬁcation, with 438,855 and 7003 faces
+but a little simpler.                                                                       respectively. Notice that the two simpliﬁed models are very similar; this is because
+                                                                                            the simpliﬁcation procedure removes unstable features which might be due to small
+   Our approach is to assume that the position of each surface point                        surface perturbations.
+is perturbed from its “true position” by at most distance ε, which
+represents the noise level. We classify a point p of the medial axis                           To demonstrate the stability of the parts of the power shape left
+as stable or unstable with respect to ε by examining the medial ball                        after simpliﬁcation we simpliﬁed the power shapes of the hand data
+B centered at p. If all the points at which B touches the surface                           and the hand data with added Gaussian noise from Figure 10, using
+are within distance ε of each other, then it is possible that their                         the same parameters ε and δ. Figure 16 shows the results. Notice
+“true positions” coincide, causing B to disappear; in this case p is                        that the simpliﬁed power shape of the noisy model is visually al-
+unstable. Certainly p is unstable when the diameter of B is less than                       most identical to that of the clean model; both represent the stable
+ε, but notice that p might also be unstable when B is quite large, as                       parts of the medial axis, and sketch out the general shape.
+in Figure 15, if the maximum angle γ spanned by points of contact
+with the surface is small.                                                                  8 Implementation
+
+   An alternative would be to deﬁne p as unstable when γ is small,                          Our implementation uses robust computational geometry software.
+regardless of the diameter of B. This is appealing in that it is a scale                    We computed 3D Delaunay triangulation and weighted Delaunay
+invariant function of shape, but it is not very useful for removing                         triangulation using Ken Clarkson’s ÙÐÐ, an open-source exact-
+the effects of noise; small surface perturbations do indeed introduce                       arithmetic convex hull program.
+balls with small diameter and large values of γ, like the one on the
+right in Figure 15.                                                                            To compute the power diagram using ÙÐÐ, we used a well-
+                                                                                            known transformation from weighted Delaunay triangulation to
+                                        γ                                                   convex hull (see eg. [22]), which required a slight modiﬁcation
+                                                                                            of the code.
+Figure 15. When the samples corresponding to a point of the medial axis are all close
+together, either the medial ball is small or the angle γ is small. Either way the absolute
+size of the surface feature represented by the ball is small.
+
+   We idea leads to the following simple procedure to eliminate
+unstable polar balls. For each pole p let Sp be the set of sample
+points on the surface of its polar ball. Let dp be the maximum
+distance between any two samples in Sp. We remove p if dp ε.
+
+   Even after the removal of unstable features, the power shape can
+still be quite redundant, since S might be arbitrarily dense irrespec-
+tive of the noise level. We try to reduce this redundancy by remov-
+
+
+### Page 10
+
+r S is an r sample for F                                                                    in the sparsely sampled steering knuckle in Figure 13, which re-
+                                                                                            quired a careful choice of α to optimize the labeling algorithm, and
+λ user eussteimr caotentorof lrl¼able parameters
+                                                                                            thhaedsthoatrupnceorrn¼ etorsboanlatnhceentohiesynoruisbebaedrasptatamtiponinwFiitghutrhee1s9h,awrphecroernweer
+α deep intersection angle between polar balls
+ε for removing unstable poles                                                               detection.
+δ for removing redundant poles                                                                 While any power crust output is guaranteed to be the boundary of
+
+                  Figure 17. Table of parameters                                            a solid, all our outputs were regular solids, that is, their boundaries
+                                                                                            are piecewise-linear manifolds. Holes in the data seem to be ﬁlled
+The output of ÙÐÐ is a set of Delaunay tetrahedra, and we need                              in an appropriate and predictable way, for example the hard-to-scan
+                                                                                            spaces between the ﬁngers, and the end of the wrist, in Figure 1.
+Voronoi vertices and power diagram vertices as well. Computing
+                                                                                            Figure 19. A rubber stamp model, and the imperfect laser range data (9755 points) used
+these robustly is difﬁcult since, for instance, when a tetrahedron is                       to produce it. Six scans were combined, with the top sampled at a higher resolution
+                                                                                            than the sides and bottom. Note the sharp corners on the sides, and the ﬁll-in where
+nearly ﬂat the circumcenter computation used for the Voronoi ver-                           scans fail to overlap.
+
+tex is inherently unstable. We used functions based on Jonathan                                Power crust faces are not triangles, and although the power crust
+                                                                                            interpolates the input samples, not all input samples are power crust
+Shewchuk’s robust adaptive precision determinant subroutines. For                           vertices and not all power crust vertices are input samples. The
+                                                                                            shapes of the faces seem to conform to the shape of the object more
+the Voronoi vertex computations, the input points were given with                           nicely than polygonal models which are constrained to have trian-
+                                                                                            gular faces with the samples as vertices.
+ﬁxed precision, and as a result the determinants we computed were
+                                                                                               On the other hand, power crusts have more faces than compara-
+always either sufﬁciently precise or identically zero. To get the                           ble triangulated surfaces. Using standard decimation techniques -
+                                                                                            progressive mesh [33] with a quadratic error metric [25] - we can
+same effect for the power diagram vertices, we rounded the loca-                            reduce the polygon count to about 1/4 of the original with no visible
+                                                                                            loss of detail, as in Figure 20.
+tions of the poles to a ﬁxed precision as well. This produced no
+
+errors that we noticed.
+
+We gave the program several user-speciﬁed parameters (see Fig-
+
+ure 17) but found that we never needed to change the default values
+
+for most of them. For example, the user can set the angle α at which
+
+two balls are considered to intersect deeply; we generally left this at
+
+a default value  of arccos´   s0p4acµ.inTghre¼,ownehifcrheqsuheonutlldy  used parameter
+is the estimate  λ of sample                                             vary depending
+
+on the input data.
+
+The simpliﬁcation of the power shape is implemented as a sepa-
+
+rate post-processing step.
+
+Moderately sized inputs, eg. 30,000 samples, required about six
+
+minutes on a 400 MHz Sun.
+
+9 Outputs
+
+Figure 18. A reconstruction from four different scans, 37,073 samples total. The area       Figure 20. The original club on top has 112,669 faces. The middle club with 32,000
+in the interior, where there are no samples, is detected using the idea in Section 7.1      faces is visually indistinguishable (the word “ESTEEM” on the face of the club is still
+and intentionally left as a hole. A silhouette-based hole ﬁlling algorithm would have       legible). The club on the bottom, with 5,000 faces, begins to show some degredation.
+trouble ﬁlling this hole properly, but our method does not (it is ﬁlled in the solid model
+under the samples on the left).
+
+   We tested the power crust using both well-known models and
+data we collected using a Cyberware M15 (tabletop) scanner. Al-
+most all of the inputs immediately produced perfect surface recon-
+structions, requiring no tweaking. Exceptions were the small holes
+
+
+### Page 11
+
+10 Software                                                          [12] J-D. Boissonnat and F. Cazals. Natural coordinates of points
+                                                                           on a surface. Proceedings of the 16th Annual ACM Symposium
+The power crust and medial axis simpliﬁcation software is available        on Computational Geometry pp. 223–232, (2000).
+at:
+ ØØÔ »»ÛÛÛº ×ºÙØ Ü ×º Ù»Ù× Ö×» Ñ ÒØ »ÔÓÛ Ö ÖÙ×Ø»Û Ð ÓÑ º ØÑÐ.        [13] J. W. Brandt. Describing a solid with the three-dimensional
+                                                                           skeleton, Proc. the International Society for Optical Engi-
+11 Acknowledgments                                                         neering, vol. 1830, Curves and Surfaces in Computer Vision
+                                                                           and Graphics III, SPIE, Boston Mass, 1992.
+We thank Ken Clarkson for his advice on modifying ÙÐÐ, and for
+publishing the source code. We thank Jonathan Shewchuk for his       [14] H.I. Choi, S.W. Choi and H.P. Moon. Mathematical theory of
+determinant routines and for advance information on his new three-         medial axis transform, Paciﬁc Journal of Mathematics 181(1),
+dimensional tetrahedralization package ÔÝÖ Ñ . Without these               pp. 57–88, (1997).
+major computational geometry software projects this work would
+not be possible. We also thank The Geometry Center for ÓÑÚ Û,        [15] H. Choset, Sensor Based Motion Planning: The Hierarchical
+and Michael Garland and Paul Heckbert for the mesh simpliﬁcation           Generalized Voronoi Graph, PhD Thesis, CMU, (1996).
+code. We thank Thomas Wahl for Figure 20, and for his careful
+reading of this text.                                                [16] K. Clarkson and P. Shor. Applications of random sampling in
+                                                                           computational geometry II, Discrete and Computational Ge-
+References                                                                 ometry 4 (1989), pp. 387–421.
+
+ [1] N. Amenta and M. Bern. Surface reconstruction by Voronoi        [17] Tim Culver, John Keyser, Dinesh Manocha. Accurate compu-
+      ﬁltering. Discrete and Computational Geometry 22, pp. 481–           tation of the medial axis of a polyhedron. Solid Modeling ’99,
+      504, (1999).                                                         pp. 179–190.
+
+ [2] N. Amenta, M. Bern, and M. Kamvysselis. A new Voronoi-          [18] B. Curless and M. Levoy. A volumetric method for building
+      based surface reconstruction algorithm. Proc. SIGGRAPH               complex models from range images. Proc. SIGGRAPH ’96,
+      ’98, pp. 415–421.                                                    pp. 303–312.
+
+ [3] N. Amenta, S. Choi and R. Kolluri. The power crust, unions      [19] T. Dey, personal communication.
+      of balls and the medial axis transform, Int. J. Computational
+      Geometry and its Applications, to appear.                      [20] H. Edelsbrunner and E. P. Mu¨ cke. Three-dimensional alpha
+                                                                           shapes, ACM Trans. Graphics 13 (1994) 43–72.
+ [4] N. Amenta, S. Choi, T. Dey and N. Leekha. A simple algo-
+      rithm for homeomorphic surface reconstruction, ACM Sym-        [21] H. Edelsbrunner. The union of balls and its dual shape, Tech-
+      posium on Computational Geometry, 2000, pages 213-222.               nical report. A version appeared in Proceedings of the 9th An-
+      Also Int. J. Computational Geometry and its Applications, to         nual ACM Symposium on Computational Geometry, pp. 218–
+      appear.                                                              231, (1993).
+
+ [5] D. Attali and A. Montanvert. Computing and simplifying 2D       [22] H. Edelsbrunner, Algorithms in Combinatorial Geometry,
+      and 3D continuous skeletons. Computer Vision and Image               Springer Verlag, (1987). See pages 327–328.
+      Understanding 67:3 (1997) pp. 261–273.
+                                                                     [23] M. Etzion and A. Rappoport. Computing the Voronoi diagram
+ [6] D. Attali and J-O. Lachaud. Delaunay constrained iso-surface,         of a 3-D polyhedron by separate computation of its symbolic
+      skeleton extraction and noise removal, Int. J.Computational          and geometric parts. Solid Modeling ’99
+      Geometry and its Applications, to appear.
+                                                                     [24] M. Etzion and A. Rappoport. Computing Voronoi skeletons
+ [7] J. August, A. Tannenbaum, and S.W. Zucker. On the evolution           of a 3D polyhedron by space subdivision, Technical Report,
+      of the skeleton, International Conference on Computer Vision         Hebrew University, 1999.
+      (1999).
+                                                                     [25] M. Garland, and P. Heckbert. Surface simpliﬁcation using
+ [8] F. Bernardini, J. Mittleman, H. Rushmeir, C. Silva and                quadric error metrics, SIGGRAPH ’97 pp. 209–216.
+      G. Taubin. The ball-pivoting algorithm for surface recon-
+      struction. IEEE Transactions on Visualization and Com-         [26] C. Gold. Crust and anti-crust: a one-step boundary and skele-
+      puter Graphics 5:4, pp. 349–359. Also IBM Tech. Report               ton extraction algorithm, ACM Symp. on Computational Ge-
+      RC21463(96842).                                                      ometry, (1999).
+
+ [9] F. Bernardini, H. Rushmeier. Strategies for registering range   [27] M. Gopi and S. Krishnan. A fast and efﬁcient projection based
+      images from unknown camera positions. Proc. of SPIE Three-           approach for surface reconstruction. International Journal of
+      Dimensional Image Capture and Applications III, 2000.                High Performance Computer Graphics, Multimedia and Visu-
+                                                                           alization, to appear.
+[10] R. Blanding, C. Brooking, M. Ganter and D. Stori. A skeletal-
+      based solid editor. Solid Modeling ’99.                        [28] L. Guibas, R. Holleman and L. E. Kavraki. A probabilistic
+                                                                           roadmap planner for ﬂexible objects with a workspace medial-
+[11] J-D. Boissonnat. Geometric structures for three-dimensional           axis-based sampling approach, in IEEE/RSJ Proc. of the Int.
+      shape reconstruction, ACM Trans. Graphics 3 (1984) 266–              Conf. on Intelligent Robots and Systems (1999).
+      286.
+                                                                     [29] L. Guibas, D. Knuth and M. Sharir. Randomized incremen-
+                                                                           tal construction of Delaunay and Voronoi diagrams, Algorith-
+                                                                           mica 7 (1992), pp. 381–413.
+
+
+### Page 12
+
+[30] K. Hoff, T. Culver, J. Keyser, M. Lin and D. Manocha. Fast      [47] G.M. Turkiyyah, D.W.Storti, M. Ganter, H. Chen and M. Vi-
+      computation of generalized Voronoi diagrams using graphics           mawala. An accelerated triangulation method for computing
+      hardware, Proc. SIGGRAPH ’99, pp. 277–285.                           the skeletons of free-form solid models, Computer Aided De-
+                                                                           sign, 29:1 (1997) pp. 5–19.
+[31] C. Hoffman, How to construct the skeleton of CSG objects, in
+      The Mathematics of Surfaces, IVA. Bowyer and J. Davenport,     [48] S.P. Uselton. Three dimensional surface descriptions from
+      Eds., Oxford University Press, 1990.                                 sensed data, Proc. of the 16th Hawaii International Confer-
+                                                                           ence on System Sciences, vol. 2, (1983) pp. 387–385.
+[32] H. Hoppe, T. DeRose, T. Duchamp, J. McDonald, and W.
+      Stuetzle. Surface Reconstruction from Unorganized Points.      [49] P. Vermeer. Medial axis transform to boundary representation
+      Proc. SIGGRAPH ’92, pp. 71–78.                                       conversion, PhD. Thesis, Purdue University, (1994).
+
+[33] H. Hoppe. Progressive meshes, Proc. SIGGRAPH ’96 , pp.          [50] J. Vleugels and M. Overmars. Approximating generalized
+      99–108.                                                              Voronoi diagrams in any dimension, Int. Jour. Computational
+                                                                           Geometry and its Applications, (1998).
+[34] P. Hubbard. Approximating polyhedra with spheres for time-
+      critical collision detection, ACM Transactions on Graphics,    [51] S. A. Wilmarth, N. M. Amato and P. F. Stiller. Motion plan-
+      15(3), pp. 179–210, (1996).                                          ning for a rigid body using random networks on the medial
+                                                                           axis of the free space, ACM Symp. on Computational Geome-
+[35] M. Levoy, K. Pulli, B. Curless, S. Rusinkiewicz, D. Koller,           try (1999).
+      L. Pereira, M. Ginzton, S. Anderson, J. Davis, J. Ginsberg,
+      J. Shade and D. Fulk. The Digital Michelangelo project: 3D
+      scanning of large statues. SIGGRAPH 2000, pages 131–144.
+
+[36] V.J. Milenkovic. Robust construction of the Voronoi diagram
+      of a polyhedron, 5th Canadian Conference on Computational
+      Geometry (1993) pp. 473–478.
+
+[37] R.L. Ogniewicz. Skeleton-space: A multiscale shape descrip-
+      tion combining region and boundary information, Proceed-
+      ings of Computer Vision and Pattern Recognition (1994) pp.
+      746-751.
+
+[38] S.M. Pizer, C.A. Burbeck, J.M. Coggins, D.S. Fritsch and B.S
+      Morse. Object shape before boundary shape: Scale-space me-
+      dial axes, Journal of Mathematics Imaging and Vision, 4:3,
+      (1994), pp. 303–313.
+
+[39] G. Stetten and S. Pizer. Automated identiﬁcation and mea-
+      surement of objects via populations of medial primitives, In-
+      formation Processing in Medical Imaging, 1999.
+
+[40] V. Ranjan and A. Fournier. Matching and interpolation of
+      shapes using unions of circles, Computer Graphics Forum,
+      15(3), pp. 129–142, (1996).
+
+[41] D. Sheehy, C. Armstrong and D. Robinson. Shape description
+      by medial axis construction, IEEE Transactions on Visualiza-
+      tion and Computer Graphics, 2(1), pp. 62–72, (1996).
+
+[42] A. Sheffer, M. Etzion, A. Rappoport and M. Bercovier. Hex-
+      ahedral mesh generation using the embedded Voronoi graph,
+      Technical Report, Hebrew University (1999).
+
+[43] E.C. Sherbrooke, N.M. Patrikalakis and E. Brisson. An algo-
+      rithm for the medial axis transform of 3D polyhedral solids,
+      IEEE Transactions on Visualization and Computer Graphics,
+      2:1 (1996) pp. 44-61.
+
+[44] J.R. Shewchuk, personal communication.
+
+[45] D. Storti, G. Turkiyyah, M. Ganter, C. Lim and D. Stal.
+      Skeleton-based modeling operations on solids. Solid Model-
+      ing ’97, pp. 141–154.
+
+[46] M. Teichman and S. Teller. Assisted articulation of closed
+      polygonal models, Proc. 9th Eurographics Workshop on Ani-
+      mation and Simulation, (1998).
+
+
+---
+
 ## 2001_Power_Crust_Amenta_SM01_conference.pdf
 
 
