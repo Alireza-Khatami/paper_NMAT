@@ -5,9 +5,11 @@
 \newcommand{\ie}{i.e.,\ }
 
 %==============================================================
+\FloatBarrier
 \section{Problem Formulation and Overview}
 %==============================================================
 
+\FloatBarrier
 \subsection{Problem Statement}
 
 \plan{the input, the output, and the one property that every later stage serves. Keep it to a page: notation first, then the goal.}
@@ -16,7 +18,7 @@ The input is a triangle mesh $S$ of a solid, of any shape, and its structured MA
 
 The structures (Fig.~\ref{fig:matstruct}) are the faces of one \emph{sheet}, the \emph{seam} edges where sheets meet, the \emph{boundary} edges at a sheet border, and the \emph{junction} spheres where feature lines meet.
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs/r_mat_struct.png}
   \caption{The fine MAT coloured by structure: sheets (faces of one medial surface), seams (edges where sheets meet), boundaries (edges at a sheet border) and junctions (spheres where feature lines meet).}
@@ -32,6 +34,7 @@ such that the union of the predicted spheres rebuilds $S$ accurately. The mesh $
 
 \plan{a one-sentence statement of the objective, for example the reconstruction error between $S$ and the surface rebuilt from $f_\theta$, if the paper states one. Define the evaluation metrics later, in the Evaluation section, not here.}
 
+\FloatBarrier
 \subsection{Overview}
 
 \plan{Fig.~\ref{fig:overview} and the six stages in one paragraph each, in the order of the data. End with the sentence that says what the network is trained on.}
@@ -48,10 +51,12 @@ The input is the fine MAT with its structures, supplied by MATStruct~\cite{wang2
 
 
 %==============================================================
+\FloatBarrier
 \section{Method}
 %==============================================================
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Structure-Preserving Simplification}\label{sec:simplify}
 %--------------------------------------------------------------
 
@@ -63,7 +68,7 @@ The network predicts one feature vector per coarse vertex, so the coarse mesh mu
 \paragraph{Acceptance checks.}
 A collapse is accepted only if it passes five checks (Fig.~\ref{fig:checks}): no flipped face normal, no flipped or overlapping triangle in the flattened patch, the link condition, and a minimum triangle quality.
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs/s_checks.png}
   \caption{The five rejection cases: face flip, UV flip, UV overlap, link condition and skinny triangle.}
@@ -95,6 +100,7 @@ Simplification writes the coarse mesh and a bundle with both meshes, for every c
 \plan{a short ablation pointer: what breaks without each of the three changes. The evidence belongs to Evaluation, only the pointer here.}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Flattening at Borders and Seams: the Double Cover}\label{sec:dc}
 %--------------------------------------------------------------
 
@@ -137,7 +143,7 @@ At a seam, the collapse is flattened separately in each of the $m\ge2$ sheets th
 \end{align}
 with $T=L_1+L_2+L_3$ and $U=M_1+M_2$; that is, each vertex is placed at its fraction of the seam length. A point at a fraction $\varphi$ of the seam before the collapse then maps to the fraction $\varphi$ after it, in every sheet, so the maps of the adjacent sheets coincide on the seam, and samples keep an even spacing along it. Without these pins the three vertices are free variables of each sheet's solve and end up at different places in different sheets. A fixed placement, independent of the 3D spacing ($v_j\mapsto-\tfrac12$, $v_i,\hat v\mapsto+\tfrac12$), is available as an option.
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs/s_double_cover.png}
   \caption{Double cover at a border. A reversed copy is glued along the border so that $v_i$ and $v_j$ become interior; $B_1$ and $B_n$ are pinned at $(\mp1,0)$ and the middle of the free arc opens into a diamond.}
@@ -148,6 +154,7 @@ with $T=L_1+L_2+L_3$ and $U=M_1+M_2$; that is, each vertex is placed at its frac
 \plan{one sentence on how often the cover is used (the share of collapses that are border or seam collapses on the test shapes) and on the failure rate with and without the seam pins. The numbers belong to Evaluation.}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Coarse--Fine Correspondence}\label{sec:c2f}
 %--------------------------------------------------------------
 
@@ -155,7 +162,7 @@ with $T=L_1+L_2+L_3$ and $U=M_1+M_2$; that is, each vertex is placed at its frac
 
 Backward, we start at a point of $\Mcoarse$, undo the collapses one by one through their flattened patches, and land on a triangle of $\Mfine$ with barycentric coordinates. Forward, the same walk in the opposite order gives every fine sample its coarse face and barycentric coordinates (Fig.~\ref{fig:walk}). Because each step is an exact map between flattened patches, no point is approximated, and a coarse point is paired with a point of the fine MAT whose sphere is known.
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs/s_walk.png}
   \caption{Walking through the collapses: a coarse point is carried back to a triangle of the fine MAT.}
@@ -164,6 +171,7 @@ Backward, we start at a point of $\Mcoarse$, undo the collapses one by one throu
 \end{figure}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Sampling by Relaxation}\label{sec:relax}
 %--------------------------------------------------------------
 
@@ -186,6 +194,7 @@ We subdivide the coarse mesh and carry the points to the fine MAT. The slivers a
 \end{figure*}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Contact Expansion}\label{sec:expand}
 %--------------------------------------------------------------
 
@@ -216,6 +225,7 @@ The centre must lie inside the mesh. If it does not, we move it inside by $r$ an
 \end{figure*}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Two-Stage Sphere Update}\label{sec:twostage}
 %--------------------------------------------------------------
 
@@ -246,6 +256,7 @@ A contact on an edge has no unique face normal. We use the direction from $c$ to
 \end{figure*}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Network and Training}\label{sec:network}
 %--------------------------------------------------------------
 
@@ -268,7 +279,7 @@ optionally with a term on the largest error of the batch and with extra weights 
 \paragraph{Compact configuration.}
 \plan{the target size: 5 sine layers, width 256, 40 features per vertex, and what it costs in accuracy against the wide network. The numbers come from the compact-network study and belong to Evaluation.}
 
-\begin{figure}[t]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figs/s_network.png}
   \caption{Features are interpolated at $p$ and decoded with its positional encoding by two sine MLPs into a displacement and a radius.}
@@ -277,12 +288,14 @@ optionally with a term on the largest error of the batch and with extra weights 
 \end{figure}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Reconstruction}\label{sec:recon}
 %--------------------------------------------------------------
 
 \plan{how the predicted spheres become a surface again (the same remeshing used for the MAT of the ground truth, so the comparison is like for like), and how the error against $S$ is measured. One short paragraph; the metrics themselves go to Evaluation.}
 
 %--------------------------------------------------------------
+\FloatBarrier
 \subsection{Implementation Details}
 %--------------------------------------------------------------
 
