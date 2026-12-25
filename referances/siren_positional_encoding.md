@@ -157,3 +157,15 @@ Instant NGP, Layered Neural Atlases, Neural Radiosity, Random-Access Neural Comp
 | 2026 | Reciprocal Latent Fields for Precomputed Sound Propagation | 0 | 1 |
 | 2026 | RelightFormer: Feed-forward Generative Transformer for Multiview Object Relighting | 0 | 5 |
 | 2025 | Low-Rank Adaptation of Neural Fields | 0 | 3 |
+
+## G. Added after the PDF download (5 more papers found on arXiv, not in the counts above)
+
+| Paper | Venue | What the text says |
+|---|---|---|
+| Physics Informed Neural Fields for Smoke Reconstruction with Sparse Data (2206.06577) | TOG 2022 | SIREN-style periodic-activation MLP used "instead of ReLU-based MLPs with positional encoding"; 15 SIREN mentions, 4 positional-encoding mentions. Closest to a SIREN-vs-positional-encoding comparison. |
+| SPAGHETTI: Editing Implicit Shapes Through Part Aware Generation (2201.13168) | TOG 2022 | Defines its positional encoding as PE(x) = sin(Wx + b) with learned W, b, "closer in definition to a single SIREN layer". A learned-sine encoding, not a full SIREN. |
+| NeurCross (2405.13745) | TOG 2025 | SIREN-based module for SDF fitting; no positional-encoding mentions. |
+| Dual Octree Graph Networks (2205.02825) | TOG 2022 | SIREN cited as a slow baseline only. |
+| An Implicit Parametric Morphable Dental Model (2211.11402) | TOG 2022 | SIREN cited only. |
+
+Still without a PDF (35 papers, no arXiv copy): the section E list minus these five.
